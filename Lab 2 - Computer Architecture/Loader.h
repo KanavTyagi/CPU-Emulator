@@ -55,6 +55,7 @@ extern union Memory memory; // Memmory array where data and instructions will be
 extern char file_name[FILENAME_SIZE]; // To read the file name from the S0 Record 
 extern unsigned short Prog_Counter; // To read the position of the Program counter
 extern unsigned short starting_address; // To read the starting address of the program
+extern unsigned short Temp_Register;
 
 // Functions to read file 
 extern FILE* file_open(const char* name_file); // Function to open he file passed by either drag adn drop or typed in

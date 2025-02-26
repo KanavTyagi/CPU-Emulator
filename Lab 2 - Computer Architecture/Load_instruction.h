@@ -8,13 +8,14 @@
 #define Source_Register(x,n) Register_file.WORD[n][x] // This is the macro that is going to be used to get the source register
 #define Destination_Register(x) Register_file.WORD[0][x] // This is the macro that is going to be used to get the destination register
 #define Destination_Register_High_Byte(x) Register_file.BYTE[0][(x * 2) + 1] // we would use this to access the higher byte of a register
-#define Destination_Register_Low_Byte(x) Register_file.BYTE[0][(x * 2)] // this would give us the lower byte of the register
+#define Destination_Register_Low_Byte(x) Register_file.BYTE[0][(x * 2) + 0] // this would give us the lower byte of the register
 #define MEMORY_WORD(x) memory.word[x >> 1] // This is the macro that is going to be used to get the word from the memory 
 #define MEMORY_BYTE(x) memory.byte[x] // This is the macro that is going to be used to get the byte from the memory
 #define MOVE_OP_BITS(x) (((x) >> 11) & 0x03 ) // this can get the 12th to 10th bit from the value
 #define GET_MOVE_VALUE(x) (((x) >> 3)& 0xFF) // this would get us the value thats been stored in the move instruction opcode
 #define B15(x)	(((x)>>15) & 0x01)
 #define B7(x)	(((x)>>7) & 0x01)
+#define GET_RELATIVE_OFFSET(instr) (((instr) >> 7) & 0x7F)  // Extract bits 13 to 7 the offset o\for the LDR and the STR
 
 
 #define PRPO 9 // This is the bit that is going to be used to get the prepose bit

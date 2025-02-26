@@ -30,6 +30,7 @@ char* arthamatic[Arthanetic_Instruction_Groups][Arthametic_Instruction] = { {"AD
 																			{"DADD", "CMP", "XOR", "AND"},
 																			{"OR", "BIT", "BIC", "BIS"} };
 
+
 // This function is going to be used to display the Arthametic and logical instructions
 // we would need to get the source and the destination from the instruction
 // and then we would need to get the R/C and W/B bits from the instruction
@@ -47,8 +48,8 @@ void DISPLAY_ARTH(void) {
 	unsigned short decide_bits = GET_BITS_11_8(Instruction_Register); // this helps us determine which function to call 
 	bool R_C = GET_BIT(Instruction_Register, R_C_BIT); // Getting the R/C bit from the opcode which is saved in bit 7
 	bool W_B = GET_BIT(Instruction_Register, W_B_BIT); // Getting the W/B bit from the opcode which is saved in bit 7
-	unsigned short SSS = GET_BITS_5_3(Instruction_Register); // Getting the source from the opcode
-	unsigned short DDD = GET_BITS_2_0(Instruction_Register); // Getting the destination from the opcode
+	unsigned short SSS = Sourc(Instruction_Register); // Getting the source from the opcode
+	unsigned short DDD = DESTI(Instruction_Register); // Getting the destination from the opcode
 
 
 	// using the if as it might be considered more efficient her
@@ -80,13 +81,13 @@ void DISPLAY_ARTH(void) {
 #ifdef DEBUG
 	unsigned short R_C = GET_BIT(Instruction_Register, R_C_BIT); // Getting the R/C bit from the opcode which is saved in bit 7
 	unsigned short W_B = GET_BIT(Instruction_Register, W_B_BIT); // Getting the W/B bit from the opcode which is saved in bit 7
-	unsigned short Source = Register_file.WORD[R_C][GET_BITS_5_3(Instruction_Register)]; // Getting the source from the opcode
-	unsigned short Destination = Register_file.WORD[0][GET_BITS_2_0(Instruction_Register)]; // Getting the destination from the opcode
+	unsigned short Source = Register_file.WORD[R_C][Sourc(Instruction_Register)]; // Getting the source from the opcode
+	unsigned short Destination = Register_file.WORD[0][DESTI(Instruction_Register)]; // Getting the destination from the opcode
 
 	printf("%c\n", R_C);
 	printf("%c\n", W_B);
-	printf("BYTE 5-3: %02X\n", GET_BITS_5_3(Instruction_Register));
-	printf("BYTE 2-0: %02X\n", GET_BITS_2_0(Instruction_Register));
+	printf("BYTE 5-3: %02X\n", Sourc(Instruction_Register));
+	printf("BYTE 2-0: %02X\n", DESTI(Instruction_Register));
 	printf("BYTE 12 - 10: %02X  9 - 8 : %02X ", GET_BITS_12_10(Instruction_Register), GET_BITS_9_8(Instruction_Register));
 	printf("%02X\n", Source);
 	printf("%02X\n", Destination);
@@ -294,6 +295,54 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 		// that holds the original val of destinations as the destination
 		update_psw(source, temp, destination, W_B, Compare);
 
+	}
+
+
+}
+
+
+
+
+
+
+
+
+// this wwill handle the instructions MOV -> CEX
+void handle_other_inst(void) {
+
+	switch (GET_BIT_9_7(Instruction_Register)) {
+
+	case 0: // move instruction
+	{
+		bool Wo_by = GET_BIT(Instruction_Register, 6);
+
+
+		if (Wo_by) {
+			// if it is a byte operations then we would
+			// only change the low byte
+			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(0, Sourc(Instruction_Register));
+
+		}
+		else {
+			// if it is a word operation then we would update the whole register
+			Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
+			
+		}
+		break;
+
+	}
+	case 1: // SWAP instruction
+
+		// Saving the destination register into the temp
+		Temp_Register  =   Destination_Register(DESTI(Instruction_Register));
+
+		// updating the destination register
+		Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
+
+		// updatingg the source register
+		Source_Register(0, Sourc(Instruction_Register)) = Temp_Register;
+
+		break;
 	}
 
 

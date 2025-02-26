@@ -24,7 +24,7 @@
 
 
 // Turn on and off diagnostics 
-//#define DEBUG
+#define DEBUG
 
 // To test the instruction output uncomment the line to be able to test the output of the instructions
 //#define TESTING
@@ -35,16 +35,16 @@
 // mbr gets the data from the memory location at mar which is the Program Counter 
 // can access it in word or byte
 void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B) {
-
+    printf("Entering the Bus function \n\n\n");
 	// Check if we are reading or writing
 	if (R_OR_W == READING) {
 		// If we are reading, check whether it's a word or a byte
 		if (W_O_B == WORD) {
 			// Read a word from memory
 			*mbr = memory.word[mar >> 1];
-#ifdef DEBUG
-			printf("Read Word from Memory at address 0x%04X: 0x%04X\n", mar, *mbr);
-#endif
+
+			printf("\nRead Word from Memory at address 0x%04X: 0x%04X\n", mar, *mbr);
+
 			
 		}
 		else if (W_O_B == BYTE) {
@@ -134,6 +134,11 @@ void decode_instruction(void) {
             break;
             // case 3 adn case 4 are going to be invalid instructions
             // case 5 is illegal not to be implemented ever do that change ;ater
+        case 3:
+        case 4:
+            handle_other_inst();
+            break;
+
         case 6:
             printf("Load_instruction()\n");
             Load_instruction(); // execute the load instruction
@@ -168,7 +173,7 @@ void decode_instruction(void) {
 	case 4: // These both would be the load instructions and we would not be needed to decode in this lab 
     case 5: // so we would just display the instruction
         printf("LDR: 0x%04X\n", Instruction_Register);
-		
+        Load_instruction();
         break;
 	case 6: // These both would be the store instructions and we would not be needed to decode in this lab
 	case 7: // so we would just display the instruction

@@ -19,8 +19,8 @@
 #define GET_BITS_12_10(x)   ( ((x) >> 10) & 0x07  ) // this can get the 12th to 10th bit from the value
 #define GET_BITS_9_8(x)   ( ((x) >> 8) & 0x3  ) // this can get the 9th to 8th bit from the value
 #define GET_BIT(value, n)  ( ((value) >> (n)) & 0x1 ) // this can get the specified bit from the value
-#define GET_BITS_5_3(x)   ( ((x) >> 3) & 0x7  ) // this can get the 5th to 3rd bit from the value
-#define GET_BITS_2_0(x)   ( ((x) >> 0) & 0x7  ) // this can get the 2nd to 0th bit from the value
+#define Sourc(x)   ( ((x) >> 3) & 0x7  ) // this can get the 5th to 3rd bit from the value
+#define DESTI(x)   ( ((x) >> 0) & 0x7  ) // this can get the 2nd to 0th bit from the value
 
 
 

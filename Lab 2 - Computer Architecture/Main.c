@@ -21,7 +21,7 @@ unsigned short Instruction_Register = Initilizer; // This is the instruction reg
 
 
 int main(int argc, char* argv[]) {
-
+    printf("\n\n\n woring in A1 \n\n\n");
 
     char filename[FILENAME_SIZE];  // Buffer to store the filename
 

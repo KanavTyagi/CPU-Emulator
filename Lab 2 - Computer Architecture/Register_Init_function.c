@@ -18,7 +18,7 @@
 #include "ALU.h"
 
  // Uncomment the following line to enable DEBUG mode
-// #define DEBUG
+ #define DEBUG
 
 // uncomment the following to print the registers in the bytes format
 // #define Chk_Mem_Bytes
@@ -35,6 +35,10 @@ regis_file Register_file = {
 		}
 };
 // This is the function that is going to be used to print the register file
+
+unsigned short Temp_Register = Initilizer;
+
+
 
 void print_register_file(void) {
 
@@ -53,6 +57,7 @@ void print_PSW(void) {
 	printf("Neagative :  %d\n", NEGATIVE);
 	printf("OverFlow :  %d\n", OverFlow);
 }
+
 
 
 // this function would be used to update the psw register 
@@ -123,35 +128,57 @@ void Load_instruction(void) {
 	// now we could access the refgister using the  macros we have
 #ifdef DEBUG
 	printf("\n At function start\n");
-	printf("Changing memory at source to be 0001\n");
-	MEMORY_WORD(Source_Register(SSS, REGISTER)) = 0x0001;
-	printf("Source Register R%d :  , %04X\n", SSS, Source_Register(SSS, REGISTER)); 
+	printf("Source Register R%d :  , %04X\n", SSS, Source_Register(SSS, REGISTER));
 	printf("Destination Register R%d : %04X\n", DDD, Destination_Register(DDD));
 	printf("Memory at source is : %04X \n", MEMORY_WORD(Source_Register(SSS, REGISTER)));
 	printf("Memory at Destination is : %04X \n", MEMORY_WORD(Destination_Register(DDD, REGISTER)));
 
 #endif
+	// Extract instruction type: LD or LDR
+	bool is_LDR = GET_BIT(Instruction_Register, 15);  // Bit 15 differentiates LDR from LD
 
-	// getting the bits into the variables
-	// so we dont have to keep on checking the bits again and again using the macro 
-	bool prepose = GET_BIT(Instruction_Register,PRPO); // This is the flag that is going to be used to check if the prepose bit is set
-	bool decrement = GET_BIT(Instruction_Register, DEC); // This is the flag that is going to be used to check if the decrement bit is set
-	bool increment = GET_BIT(Instruction_Register, INC); // This is the flag that is going to be used to check if the increment bit is set
+	bool prepose = FALSE; // This is the flag that is going to be used to check if the prepose bit is set
+	bool decrement = FALSE; // This is the flag that is going to be used to check if the decrement bit is set
+	bool increment = FALSE; // This is the flag that is going to be used to check if the increment bit is set
+	short offset = FALSE; // for getting the offset if we are dealing with he LDR function
+	// only need the following if we are performing the LD function
+	if (!is_LDR) {
+		// getting the bits into the variables
+		// so we dont have to keep on checking the bits again and again using the macro 
+		prepose = GET_BIT(Instruction_Register, PRPO); // This is the flag that is going to be used to check if the prepose bit is set
+		decrement = GET_BIT(Instruction_Register, DEC); // This is the flag that is going to be used to check if the decrement bit is set
+		increment = GET_BIT(Instruction_Register, INC); // This is the flag that is going to be used to check if the increment bit is set
+}
+	// if we are doing the LDR then we need to get the offset and also sign extend it 
+	else {
+		offset = GET_RELATIVE_OFFSET(Instruction_Register);
+		offset = (offset << 1); // get the offseet 
+		if (offset & 0x80) offset |= 0xFF80; // Sign extension (7-bit to 16-bit)
+
+
+	}
+	// Determine the step size based on word or byte operation
+	unsigned short step_size = (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) ? 1 : 2;
+
 #ifdef DEBUG
 	printf("Prepose: %d\n", prepose);
 	printf("Decrement: %d\n", decrement);
 	printf("Increment: %d\n", increment);
+	printf("Offset: %d\n", offset);
+	printf("Step Size: %d\n", step_size);
 #endif
+
 	// if the prpose is set it would mean that we are looking for a pre increment or decrement 
 	// so we would have to increment or decrement it before we can use it
-	if (prepose) {
+	// only need to do this if we are performing the LD function
+	if (prepose && !is_LDR) {
 
 		// in this we know for sure that we are going to be using the registers as indexed addressing so will not use constants
 		// we would have to increment or decrement the register before we can use it
 		// we can only increment or decrement the source register
 		// if we check the increment adn it is false then that would mean the decrement bit is set so we would
 		// decrement the register SSS
-		Source_Register(SSS, REGISTER) = (increment ? Source_Register(SSS, REGISTER) + 1 : Source_Register(SSS, REGISTER) - 1);
+		Source_Register(SSS, REGISTER) += (increment ? step_size : ( -1 * step_size));
 #ifdef DEBUG
 		printf("Source Register R%d :  , %04X\n", SSS, Source_Register(SSS, REGISTER));
 		printf("Destination Register R%d : %04X\n", DDD, Destination_Register(DDD));
@@ -172,23 +199,39 @@ void Load_instruction(void) {
 	if (GET_BIT(Instruction_Register, W_B_BIT) == WORD) {
 		// if the W/B bit is set then we would have to load a word from the memory
 		// we would have to get the word from the memory and then load it into the destination register
-		Destination_Register(DDD) = MEMORY_WORD(Source_Register(SSS, REGISTER));
-		//printf("\n\n\n\testing success \n\n\n\n");
+		mar = Source_Register(SSS, REGISTER) + offset;
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+
+		Destination_Register(DDD) = mbr;
+		
 	}
 	else if (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) {
-		// if the W/B bit is not set then we would have to load a byte from the memory
+		// if the W/B bit is  set then we would have to load a byte from the memory
 		// we would have to get the byte from the memory and then load it into the destination register
-		Destination_Register(DDD) = MEMORY_BYTE(Source_Register(SSS, REGISTER));
+		mar = Source_Register(SSS, REGISTER) + offset;
+
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		Destination_Register_Low_Byte(DDD) = mbr;
+
 	}
 
 	// now we would check if we want to do the post increment or decrement
-	if (!prepose) {
+	if (!prepose && !is_LDR) {
 		// in this there is chance that there is no change 
 		// so what we would do is directly add the increment and the decrement bit
 		// if either of them is set then this would increment or decrement the register
 		// if neither is set then this would not do anything
-
-		Source_Register(SSS, REGISTER) += increment - decrement;
+#ifdef DEBUG
+		printf("\n before post increment or decrement  \n");
+		printf("Source Register R%d : %04X\n", SSS, Source_Register(SSS, REGISTER));
+		printf("Memory at source is : %04X \n", MEMORY_WORD(Source_Register(SSS, REGISTER)));
+#endif 	
+		Source_Register(SSS, REGISTER) += (increment - decrement) * step_size;
+#ifdef DEBUG
+		printf("\n after post increment or decrement  \n");
+		printf("Source Register R%d : %04X\n", SSS, Source_Register(SSS, REGISTER));
+		printf("Memory at source is : %04X \n", MEMORY_WORD(Source_Register(SSS, REGISTER)));
+#endif 
 	}
 #ifdef DEBUG
 	printf("\n function Ended \n");
@@ -198,7 +241,6 @@ void Load_instruction(void) {
 	printf("Memory at Destination is : %04X \n", MEMORY_WORD(Destination_Register(DDD, REGISTER)));
 #endif 
 }
-
 // now we would need to implement the move instruction
 
 void Execute_Move(void) {
