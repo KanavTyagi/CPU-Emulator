@@ -1,16 +1,22 @@
 /*
- * File Name: execute_instruction.c
+ * File Name: Branch_instruction.c
  * Created: 29th January 2025
  * By: Kanav Tyagi
  *
  * Description:
- * Contains functions responsible for decoding and displaying various types of instructions,
- * and handling user interactions using a menu-driven interface.
+ * This file contains functions responsible for handling branch instructions 
+ * decodes branch instructions, evaluates branch conditions, and updates the program counter (PC).
  *
- * Functions:
- * Execute_BL: Displays the contents related to the Branch with Link (BL) instructions.
- * Execute_Branch: Displays other branch instructions based on the decoded opcode.
- * DISPLAY_ARTH: Displays arithmetic and logical instructions with their details.
+ * Execute_BL(): Handles the "Branch with Link" (BL) instruction, storing the return address in LR.
+ * Execute_Branch(): Decodes and executes conditional branch instructions.
+ * cond_BEQ_BZ(): Evaluates branch if zero 
+ * cond_BNE_BNZ(): Evaluates branch if not zero 
+ * cond_BC_BHS(): Evaluates branch if carry set 
+ * cond_BNC_BLO(): Evaluates branch if carry clear 
+ * cond_BN(): Evaluates branch if negative 
+ * cond_BGE(): Evaluates branch if greater or equal 
+ * cond_BLT(): Evaluates branch if less than 
+ * cond_BRA(): Unconditionally branches 
  */
 
 
@@ -23,7 +29,7 @@
 // Turn on ad off diagnostics
 //#define DEBUG
 
-
+// this the Look up table to call the needed function to check the needed flags
 BranchEntry branch[] = {
 	{ "BEQ/BZ",   cond_BEQ_BZ   },
 	{ "BNE/BNZ",  cond_BNE_BNZ  },
@@ -35,8 +41,7 @@ BranchEntry branch[] = {
 	{ "BRA",      cond_BRA      },
 };
 
-PSW psw = { Initilizer }; // Initialize the program status word to be all zeros
-// all flags are set to false  
+
 
 // This is the array that is going to be used to store the values of the registers and the constant values
 // The values had been initialized to the values that are given in the lab

@@ -1,22 +1,38 @@
 #pragma once
-///////////////////////////////////////////////// 
-// Working on A1
-//////////////////////
+
+/*
+ * File Name: ALU_instruction.h
+ * Created: 29th January 2025
+ * By: Kanav Tyagi
+ *
+ * This header file defines macros, enums, and function  required for executing
+ * Arithmetic Logic Unit (ALU) operations.. 
+ */
+  
 #include "Branch_Inst.h"
 #include "Decode.h"
 #include "Load_instruction.h"
 #include "Loader.h"
 
-#define GET_BITS_11_8(x) ( ((x) >> 8) & 0x0F  )
-#define GET_BIT_9_7(x) (((x) >> 7) & 0x07)
+#define GET_BITS_11_8(x) ( ((x) >> 8) & 0x0F  ) // getting the deciding bits for the first few  Arthamatic instructions 
+#define GET_BIT_9_7(x) (((x) >> 7) & 0x07) // getting the deciding bits for the rest of Arthamatic instructions 
 
+#define SUB 2 // value for the identifying bits for the sub instruction
+#define SUBC 3 // value for the identifying bits for the subc instruction
+#define ADDC 1 // value for the identifying bit for the ADDC instruction
+
+
+// to know when we are dealing with tregister and when using constants 
+// from the register file 
 typedef enum {
-	Registers,
-	Constants,
+	Registers, // 0
+	Constants, // 1
 } Reg_or_const;
 
 
-extern void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD);
-extern void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD);
-extern void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD);
-extern void handle_other_inst(void); // defined  in the 
+extern void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD); // Executes the ADD ADDC SUB SUBC instructions 
+extern void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD); // Execute the various comp instructions
+extern void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD); // executes the bit instructions 
+
+// Not implemented 
+extern void handle_other_inst(void); // handels the rest fo the ALU instructions 

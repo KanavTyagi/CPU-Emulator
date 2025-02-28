@@ -1,4 +1,13 @@
 #pragma once
+/*
+ * File Name: Branch_Instruction.h
+ * Created: 29th January 2025
+ * By: Kanav Tyagi
+ *
+ * Description:
+ * This header file defines macros, structures, and function prototypes for handling
+ * branch instructions
+ */
 
 #include "Loader.h"
 #include "Decode.h"
@@ -13,15 +22,17 @@
 #define Branch_sign_extend 0xFC00 // This is the mask that is going to be used to sign extend the Branch instruction
 
 
-// This is the enum that is going to be used to keep track of the 
-// different types of branch instructions that we hav
-
+// This is the structur that is going to be used to keep track of the 
+// different types of branch instructions we are executing 
+// and would help us call the needed function to check the needed flags
 typedef struct {
     const char* name;
     bool (*check_cond)(void);
 } BranchEntry;
 
-extern BranchEntry branch[Branch_Instruction]; // This is the array that is going to be used to store the names of the Branch instructions
+// This is the array that is going to be used to store the names of the Branch instructions
+extern BranchEntry branch[Branch_Instruction]; 
+
 
 extern bool cond_BEQ_BZ(void); // This is the function that is going to be used to check if the condition is met for the BEQ/BZ instruction
 extern bool cond_BNE_BNZ(void); // This is the function that is going to be used to check if the condition is met for the BNE/BNZ instruction

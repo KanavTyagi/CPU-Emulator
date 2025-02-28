@@ -8,8 +8,10 @@
  * Description:
  * This header file defines macros for bit manipulation, enumerations for operation modes,
  * structures and unions for instruction handling, and declares external variables and functions
- * related to instruction decoding and memory operations.
+ * related to instruction decoding and other operations.
  */
+
+
 #include "Loader.h"
 #include "Branch_Inst.h"
 

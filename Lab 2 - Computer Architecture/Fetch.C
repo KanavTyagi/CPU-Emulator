@@ -11,9 +11,6 @@
  * decode_instruction: Decodes an instruction passed to it and calls the corresponding function to execute the operation.
  * instruction_menu: Presents a menu to the user for interacting with the memory and instructions. 
  *
- * DEBUG: When enabled, provides detailed diagnostic logs for memory operations and instruction handling.
- * TESTING: When enabled, allows for testing the output of instructions. (functionality removed and move to the menue as an option for user to add a custom instruction)
- *
  */
 
 
@@ -31,8 +28,8 @@
 
 // This function is going to be used to read and write instruction to the memory
 // When Fetching instructions 
-// mar gets the current PC
-// mbr gets the data from the memory location at mar which is the Program Counter 
+// mar gets the current PC or the address that needs to be read or written to 
+// mbr gets the data from the memory location at mar 
 // can access it in word or byte
 void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B) {
     printf("Entering the Bus function \n\n\n");
@@ -97,11 +94,9 @@ void fetch_instruction(void) {
         // for the next tasks change this
 
     }
-    else {
-        
-    }
 
 
+    // might be unneccassary
     validate_PC(PC); // Validate the program counter after updating it
 	
 	// Returns the instruction that is read from the memory	return instruction_read; // Return the instruction that is read from the memory
@@ -125,59 +120,47 @@ void decode_instruction(void) {
         Execute_Branch();
         break;
 
-	case 2: 
+	case 2: // Arthametic and logical instructions group
         switch (GET_BITS_12_10(Instruction_Register)) {
+         // 0 --> 2 are all the add adn the compare instructions 
         case 0:
         case 1:
         case 2:
-            DISPLAY_ARTH();
+            DISPLAY_ARTH(); 
             break;
             // case 3 adn case 4 are going to be invalid instructions
-            // case 5 is illegal not to be implemented ever do that change ;ater
-        case 3:
-        case 4:
-            handle_other_inst();
+            // case 5 is illegal not to be implemented ever
+        case 3: // Not for Lab 3
+		case 4: // Not for Lab 3
+            handle_other_inst(); // Not implemented yet not for lab 3
             break;
 
-        case 6:
-            printf("Load_instruction()\n");
+        case 6: // LD
+            //printf("Load_instruction()\n");
             Load_instruction(); // execute the load instruction
             break;
-        case 7:
-            printf("Store_instruction()\n"); // execute the store instruction
+        case 7:// ST
+            //printf("Store_instruction()\n"); // execute the store instruction
             break;
         default:
             printf("Invalid Instruction\n");
             printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
             break;
         };
-        // Arthametic and logical instructions group
-        // And for the instruction that would need to be decoded in this lab 
-		// any with the next 3 bit being more than 2 would be invalid
-        // ///////////////////////////////////////
-        // Probably not needed now check later Fucked 
-  //      if (GET_BITS_12_10(Instruction_Register) >= 2) {
-  //          printf("Invalid Instruction\n");
-  //          printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
-  //          break;
-  //      }
-		//else { //  If the instruction is valid then decode it
-  //          
-  //      }
-        break;
+
 	case 3: // these would be the move instructions so we would disaply the instruction for now 
-        printf("Move instruction: 0x%04X\n", Instruction_Register);
+        //printf("Move instruction: 0x%04X\n", Instruction_Register);
         Execute_Move();
         break;
 
-	case 4: // These both would be the load instructions and we would not be needed to decode in this lab 
-    case 5: // so we would just display the instruction
-        printf("LDR: 0x%04X\n", Instruction_Register);
+	case 4: // These both would be the LDR
+    case 5: 
+       // printf("LDR: 0x%04X\n", Instruction_Register);
         Load_instruction();
         break;
 	case 6: // These both would be the store instructions and we would not be needed to decode in this lab
 	case 7: // so we would just display the instruction
-        printf("STR: 0x%04X\n", Instruction_Register);
+        // printf("STR: 0x%04X\n", Instruction_Register);
         break;
 	default: // If the instruction is not in the above groups then it is invalid for our use case 
         printf("Unknown instruction.\n");

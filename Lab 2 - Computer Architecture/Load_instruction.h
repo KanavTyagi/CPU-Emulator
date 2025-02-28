@@ -1,4 +1,19 @@
 #pragma once
+/*
+ * File Name: register_file.h
+ * Created:  1st feb 2025
+ * By: Kanav Tyagi
+ *
+ * Description:
+ * This header file declares :
+ *
+ * Macros for extracting instruction fields, accessing registers, and memory.
+ * Definitions for program counter (PC), stack pointer (SP), and link register (LR).
+ * Macros for handling move instructions and flag updates.
+ * Truth tables for determining carry and overflow conditions.
+ * Enum types for move instruction variants and arithmetic operations.
+ */
+
 
 #include "Loader.h"
 #include "Decode.h"
@@ -25,17 +40,25 @@
 #define PC Register_file.WORD[0][7] // This is the program counter that is going to be used to store the address of the next instruction
 #define SP Register_file.WORD[0][6] // This is the stack pointer that is going to be used to store the address of the top of the stack
 #define LR Register_file.WORD[0][5] // This is the link register that is going to be used to store the return address of the function
-#define CARRY psw.C
-#define ZERO psw.Z
-#define OverFlow psw.V
-#define NEGATIVE psw.N
+#define CARRY psw.C // Carry Flag
+#define ZERO psw.Z // ZERO Flag
+#define OverFlow psw.V // OverFlow Flag
+#define NEGATIVE psw.N // Negative  Flag
+#define WORD_SIZE 2 // For eh step size of the Ld function
+#define Byte_Size 1 // For eh step size of the Ld function
 
-// these are the psw structcture that is going to be used
+#define HIGH_BYTE_CLEAR 0x00  // Used in MOVLZ (High byte set to 0x00)
+#define HIGH_BYTE_SET   0xFF  // Used in MOVLS (High byte set to 0xFF)
 
 
+
+// These are the truth table to get the value for the Flags 
 extern unsigned carry[2][2][2];
 extern unsigned overflow[2][2][2];
 
+
+// Structure for the PSW  register 
+// needs to be Updated for A1
 typedef struct {
 	bool N; // This is the negative flag
 	bool Z; // This is the zero flag
@@ -43,21 +66,26 @@ typedef struct {
 	bool V; // This is the overflow flag
 
 } PSW;
+
 extern PSW psw; // This is the psw that is going to be used to store the flags
+
+// Enum to know operation so that only the needed flags are update 
 typedef enum {
 	Addition,
 	Compare
 } Add_OR_Comp;
 
 
-// These are the different types of load instructions that
-// WE are going to be IMPLEMENTING 
+// These are the different types of move instructions that
+// are going to be IMPLEMENTING 
+// using enum we can easily create the switch casses 
 enum {	MOVL, MOVLZ, MOVLS, MOVH };
 
 extern void print_register_file(void); // This is the function that is going to be used to print the register file
 extern void Load_instruction(void); // This is the function that is going to be used to load the instruction into the memory
 extern void Execute_Move(void); // This is the function that is going to be used to execute the move instruction
-extern void update_psw(unsigned short src, unsigned short dst, unsigned short res,	unsigned short wb, Add_OR_Comp Add_comp);
-extern void print_PSW(void);
+extern void update_psw(unsigned short src, unsigned short dst, unsigned short res, unsigned short wb, Add_OR_Comp Add_comp); // This is the function that is going to be used to update the flags
+extern void print_PSW(void); // Would print the PSW register 
 
 
+extern void Store_instruction(void);

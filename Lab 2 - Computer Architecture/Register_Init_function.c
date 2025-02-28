@@ -1,12 +1,15 @@
 /*
- * File Name: Register file function.v
+ * File Name: register_Init_Function.c
  * Created: 31st January 2025
  * By: Kanav Tyagi
  *
- * Description:
- *
- * Functions:
- * void print_register_file(void): 
+ * This file contains functions related to register file operations and PSW
+ * 
+ * print_register_file(): Prints the contents of the register file.
+ * print_PSW(): Displays the status flags (Carry, Zero, Negative, Overflow).
+ * update_psw(): Updates the Program Status Word (PSW) based on operation results.
+ * Load_instruction(): Handles memory load operations (LD and LDR instructions).
+ * Execute_Move(): Executes move operations (MOVL, MOVLZ, MOVLS, MOVH).
  *
  */
  
@@ -23,23 +26,28 @@
 // uncomment the following to print the registers in the bytes format
 // #define Chk_Mem_Bytes
 
+// uncomment this to debug the PSW
 #define DEBUGPSW
+
+// initialize the truth table for the carry adn overflow bits 
 unsigned carry[2][2][2] = { 0, 0, 1, 0, 1, 0, 1, 1 };
 unsigned overflow[2][2][2] = { 0, 1, 0, 0, 0, 0, 1, 0 };
 
-
+// Initialize the register file
 regis_file Register_file = {
 		.WORD = {
 			{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }, // Registers being initialized to 0
 			{ 0x0000, 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0xFFFF }  // Constants getting the constant value 
 		}
 };
-// This is the function that is going to be used to print the register file
 
+// This is the temp register that is going to be used later 
 unsigned short Temp_Register = Initilizer;
 
+PSW psw = { Initilizer }; // Initialize the program status word to be all zeros
+// all flags are set to false  
 
-
+// This is the function that is going to be used to print the register file
 void print_register_file(void) {
 
 	for (int i = 0; i < NUM_REGISTERS; i++) {
@@ -51,6 +59,8 @@ void print_register_file(void) {
 	}
 #endif
 }
+
+// this would print the PSW flags 
 void print_PSW(void) {
 	printf("Carry : %d\n", CARRY);
 	printf("Zero :  %d\n", psw.Z);
@@ -63,7 +73,7 @@ void print_PSW(void) {
 // this function would be used to update the psw register 
 // it wil get the value of the registers and the results it would
 // use the truth table to to update the rgisters 
-
+// would check which flags to uodate depeneding on the operation
 void update_psw(unsigned short src, unsigned short dst, unsigned short res,
 	unsigned short wb, Add_OR_Comp Add_comp)
 {
@@ -75,7 +85,7 @@ void update_psw(unsigned short src, unsigned short dst, unsigned short res,
 	
 	unsigned short mss, msd, msr; /* Most significant src, dst, and res bits */
 
-	if (wb == 0)
+	if (wb == WORD)
 	{
 		mss = B15(src);
 		msd = B15(dst);
@@ -90,10 +100,10 @@ void update_psw(unsigned short src, unsigned short dst, unsigned short res,
 	}
 	// the zero and the negative flags would be needed to set in all cases 
 	/* Zero */
-	ZERO = (res == 0);
+	ZERO = (res == FALSE);
 
 	/* Negative */
-	NEGATIVE = (msr == 1);
+	NEGATIVE = (msr == TRUE);
 
 	// we would only need to update the overflow and carry flags if we are doing
 	// the addidtion operations
@@ -140,7 +150,7 @@ void Load_instruction(void) {
 	bool prepose = FALSE; // This is the flag that is going to be used to check if the prepose bit is set
 	bool decrement = FALSE; // This is the flag that is going to be used to check if the decrement bit is set
 	bool increment = FALSE; // This is the flag that is going to be used to check if the increment bit is set
-	short offset = FALSE; // for getting the offset if we are dealing with he LDR function
+	unsigned short offset = FALSE; // for getting the offset if we are dealing with he LDR function
 	// only need the following if we are performing the LD function
 	if (!is_LDR) {
 		// getting the bits into the variables
@@ -152,13 +162,18 @@ void Load_instruction(void) {
 	// if we are doing the LDR then we need to get the offset and also sign extend it 
 	else {
 		offset = GET_RELATIVE_OFFSET(Instruction_Register);
-		offset = (offset << 1); // get the offseet 
-		if (offset & 0x80) offset |= 0xFF80; // Sign extension (7-bit to 16-bit)
+		if (offset & 0x40) {
+			offset |= 0xFF80; // Sign extension (7-bit to 16-bit)
+#ifdef DEBUG
+			printf("Offset: %d\n", (signed short) offset);
+#endif
+		}
+	
 
 
 	}
-	// Determine the step size based on word or byte operation
-	unsigned short step_size = (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) ? 1 : 2;
+	// Determine the step size based on word (2) or byte (1) operation
+	unsigned short step_size = (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) ? Byte_Size : WORD_SIZE;
 
 #ifdef DEBUG
 	printf("Prepose: %d\n", prepose);
@@ -177,7 +192,7 @@ void Load_instruction(void) {
 		// we would have to increment or decrement the register before we can use it
 		// we can only increment or decrement the source register
 		// if we check the increment adn it is false then that would mean the decrement bit is set so we would
-		// decrement the register SSS
+		// decrement the register SSS by multiplying the step size by -1 
 		Source_Register(SSS, REGISTER) += (increment ? step_size : ( -1 * step_size));
 #ifdef DEBUG
 		printf("Source Register R%d :  , %04X\n", SSS, Source_Register(SSS, REGISTER));
@@ -268,12 +283,13 @@ void Execute_Move(void) {
 
 	case MOVLZ: // the high byte woul be cleared and the lower byte modified
 		Destination_Register_Low_Byte(DDD) = value;
-		Destination_Register_High_Byte(DDD) = 0x00; // this would make the higher bits 0 and the loweer would still be the updated value 
+		Destination_Register_High_Byte(DDD) = HIGH_BYTE_CLEAR; // this would make the higher bits 0 and the loweer would still be the updated value 
+
 		break;
 
 	case MOVLS: // the high byte would be set and the low would be modified
 		Destination_Register_Low_Byte(DDD) = value;
-		Destination_Register_High_Byte(DDD) = 0xFF; // this would make the higher bits 1 and the loweer would still be the updated value 
+		Destination_Register_High_Byte(DDD) = HIGH_BYTE_SET; // this would make the higher bits 1 and the loweer would still be the updated value 
 		break;
 
 	case MOVH: // the high byte modified and the lowerbyte unchanged
@@ -286,4 +302,13 @@ void Execute_Move(void) {
 	printf("Destination Register R%d : %04X\n", DDD, Destination_Register(DDD));
 #endif
 
+}
+
+
+// this would be used to execcute the Store adn the store relative instruction
+
+void Store_instruction(void) {
+	// first we would need to get the source register
+	unsigned short SSS = GET_SSS(Instruction_Register); // This is the source register index from the register file
+	// now we could access the refgister using the  macros we have
 }

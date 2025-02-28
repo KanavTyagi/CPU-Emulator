@@ -1,16 +1,18 @@
-/* /////////////////////////////////////////////////////////////////////////
- * File Name: execute_instruction.c
+/* 
+ * File Name: ALU_instruction.c
  * Created: 29th January 2025
  * By: Kanav Tyagi
- *     
- * Description:
- * Contains functions responsible for decoding and displaying various types of instructions,
- * and handling user interactions using a menu-driven interface.
  *
- * Functions:
- * Execute_BL: Displays the contents related to the Branch with Link (BL) instructions.
- * Execute_Branch: Displays other branch instructions based on the decoded opcode.
- * DISPLAY_ARTH: Displays arithmetic and logical instructions with their details.
+ * Description:
+ * This file contains functions responsible for executing arithmetic and logical instructions
+ * (ALU operations). It extracts operands from the instruction register, processes operations,
+ * and updates the Program Status Word (PSW)
+ *
+ * DISPLAY_ARTH(): Extracts the various variables needed from the instruction register and then calls the needed function
+ * execute_ADD(): Executes ADD, ADDC, SUB, SUBC instructions and updates PSW.
+ * compare_instructions(): Handles CMP, XOR, AND, OR operations.
+ * bit_instructions(): Executes BIT, BIC, and BIS bitwise operations.
+ *
  */
 
 
@@ -23,7 +25,7 @@
 
 
 #define DEBUGCOMP
-//#define DEBUG
+#define DEBUG
 
  // This is the array that is going to be used to store the names of the arthametic and logical instructions that are to be used in this lab
 char* arthamatic[Arthanetic_Instruction_Groups][Arthametic_Instruction] = { {"ADD" , "ADDC" ,"SUB", "SUBC"},
@@ -50,47 +52,15 @@ void DISPLAY_ARTH(void) {
 	bool W_B = GET_BIT(Instruction_Register, W_B_BIT); // Getting the W/B bit from the opcode which is saved in bit 7
 	unsigned short SSS = Sourc(Instruction_Register); // Getting the source from the opcode
 	unsigned short DDD = DESTI(Instruction_Register); // Getting the destination from the opcode
-
-
-	// using the if as it might be considered more efficient her
-	// as for most of the instruction we would be 
-	// calling the same functions that is case 0 ,1 ,2 ,3  all need to call the execute add
-	if (decide_bits <= 3) {
-		// ADD ADDC SUB SUBC
-		// we only need to call one function for the execution of these
-		// the PSW gets updated within this function
-		execute_ADD(R_C,W_B,SSS,DDD);
-	}
-	else if (decide_bits == 4) {
-		// perform the DADD function
-	}
-	else if (decide_bits <= 8){
-		// here we would then call the function to 
-		// perfrom the comparison functions
-		compare_instructions(R_C, W_B, SSS, DDD);
-	}
-	else if (decide_bits <= 11) {
-		// here we would perform the bit functions
-		bit_instructions(R_C, W_B, SSS, DDD);
-	}
-	else {
-		printf("Not defined yet forget about it please\n");
-	}
-
-
 #ifdef DEBUG
-	unsigned short R_C = GET_BIT(Instruction_Register, R_C_BIT); // Getting the R/C bit from the opcode which is saved in bit 7
-	unsigned short W_B = GET_BIT(Instruction_Register, W_B_BIT); // Getting the W/B bit from the opcode which is saved in bit 7
-	unsigned short Source = Register_file.WORD[R_C][Sourc(Instruction_Register)]; // Getting the source from the opcode
-	unsigned short Destination = Register_file.WORD[0][DESTI(Instruction_Register)]; // Getting the destination from the opcode
 
 	printf("%c\n", R_C);
 	printf("%c\n", W_B);
 	printf("BYTE 5-3: %02X\n", Sourc(Instruction_Register));
 	printf("BYTE 2-0: %02X\n", DESTI(Instruction_Register));
 	printf("BYTE 12 - 10: %02X  9 - 8 : %02X ", GET_BITS_12_10(Instruction_Register), GET_BITS_9_8(Instruction_Register));
-	printf("%02X\n", Source);
-	printf("%02X\n", Destination);
+	printf("%02X\n", SSS);
+	printf("%02X\n", DDD);
 
 
 
@@ -98,16 +68,39 @@ void DISPLAY_ARTH(void) {
 	printf("R/C: %d\n", R_C);
 	printf("W/B: %d\n", W_B);
 
-	// Check if W/B is set to byte or word
-	if (W_B == TRUE) {
-		printf("Source: %01X\n", Source & 0xFF); // Mask the source to get the lower byte
-		printf("Destination: %01X\n", Destination & 0xFF); // Mask the destination to get the lower byte
+#endif 
+
+	switch (decide_bits) {
+	case 0: case 1: case 2: case 3:
+		// ADD, ADDC, SUB, SUBC
+		// we only need to call one function for the execution of these
+		// the PSW gets updated within this function
+		execute_ADD(R_C, W_B, SSS, DDD);
+		break;
+
+	case 4:
+		// DADD not implementing rn
+		break;
+
+	case 5: case 6: case 7: case 8:
+		// here we would then call the function to 
+		// perfrom the comparison functions
+		compare_instructions(R_C, W_B, SSS, DDD);
+		break;
+
+	case 9: case 10: case 11:
+		// BIT, BIC, BIS - Bitwise Instructions
+		bit_instructions(R_C, W_B, SSS, DDD);
+		break;
+
+	default:
+		printf("Not defined yet, forget about it please\n");
+		break;
 	}
-	else {
-		printf("Source: %02X\n", Source);
-		printf("Destination: %02X\n", Destination);
-	}
-#endif // DEBUG
+
+
+
+
 
 }
 
@@ -141,7 +134,7 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 
 	// if it is the SUB or the SUBC then we would need to take the compliment of the 
 	// value in the stored bit
-	if (GET_BITS_9_8(Instruction_Register) == 2 || GET_BITS_9_8(Instruction_Register) == 3){
+	if (GET_BITS_9_8(Instruction_Register) == SUB || GET_BITS_9_8(Instruction_Register) == SUBC){
 		source_val = ~source_val;
 		
 		// we would also need to increment the extra add bit as that
@@ -151,7 +144,7 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 
 	// also if the function is ADDC or SUBC then we would also need to take into account the 
 	// carry bit. 
-	if (GET_BITS_9_8(Instruction_Register) == 3 || GET_BITS_9_8(Instruction_Register) == 1) {
+	if (GET_BITS_9_8(Instruction_Register) == SUBC || GET_BITS_9_8(Instruction_Register) == ADDC) {
 		// now we would need to take into account the carry bit 
 		printf("Adding the carry carry is %d and the extra bit is %d", CARRY, Extra_add_bit);
 		Extra_add_bit += CARRY;
@@ -205,6 +198,8 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 	printf("R%d : Destination: %04X\n",DDD, destination);
 
 #endif
+	// if we are doing the operation on the byte then we would need 
+	// to mask the higher bits
 	if (W_B == BYTE) {
 		
 		destination = destination & 0x00FF; // masking the higher bit
@@ -212,8 +207,8 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 
 	}
 
-	unsigned short result = 0;
-	bool not_update_flag = 0;
+	unsigned short result = FALSE;
+	bool not_update_flag = FALSE;
 	switch (GET_BITS_11_8(Instruction_Register)) {
 	case 5:
 		// comp instruction
@@ -255,9 +250,6 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 
 #endif
 	
-
-
-	
 }
 
 
@@ -277,9 +269,9 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 	switch (GET_BITS_9_8(Instruction_Register)) {
 
 	case 1: // Bit test 
-		// check if the 
+		// check if the  bit is set 
 		temp = destination & (1 << source);
-		ZERO = (temp == 0); // this would only update the psw zero register
+		ZERO = (temp == FALSE); // this would only update the psw zero register
 		break;
 	case 2: // Bit Clear
 		destination = destination & ~(1 << source); // perform the operation
@@ -308,42 +300,40 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 
 
 // this wwill handle the instructions MOV -> CEX
-void handle_other_inst(void) {
-
-	switch (GET_BIT_9_7(Instruction_Register)) {
-
-	case 0: // move instruction
-	{
-		bool Wo_by = GET_BIT(Instruction_Register, 6);
-
-
-		if (Wo_by) {
-			// if it is a byte operations then we would
-			// only change the low byte
-			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(0, Sourc(Instruction_Register));
-
-		}
-		else {
-			// if it is a word operation then we would update the whole register
-			Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
-			
-		}
-		break;
-
-	}
-	case 1: // SWAP instruction
-
-		// Saving the destination register into the temp
-		Temp_Register  =   Destination_Register(DESTI(Instruction_Register));
-
-		// updating the destination register
-		Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
-
-		// updatingg the source register
-		Source_Register(0, Sourc(Instruction_Register)) = Temp_Register;
-
-		break;
-	}
-
-
-}
+// Not implemented yet 
+// Not for Lab 3
+//void handle_other_inst(void) {
+//
+//	switch (GET_BIT_9_7(Instruction_Register)) {
+//
+//	case 0: // move instruction
+//	{
+//		bool Wo_by = GET_BIT(Instruction_Register, 6);
+//
+//
+//		if (Wo_by) {
+//			// if it is a byte operations then we would
+//			// only change the low byte
+//			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(0, Sourc(Instruction_Register));
+//
+//		}
+//		else {
+//			// if it is a word operation then we would update the whole register
+//			Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
+//			
+//		}
+//		break;
+//
+//	}
+//	case 1: // SWAP instruction
+//
+//		Destination_Register_Low_Byte(DESTI(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
+//		Source_Register(0, Sourc(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
+//		Destination_Register_Low_Byte(DESTI(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
+//
+//
+//		break;
+//	}
+//
+//
+//}
