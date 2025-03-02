@@ -1,4 +1,4 @@
-/*
+﻿/*
  * File Name: register_Init_Function.c
  * Created: 31st January 2025
  * By: Kanav Tyagi
@@ -36,7 +36,7 @@ unsigned overflow[2][2][2] = { 0, 1, 0, 0, 0, 0, 1, 0 };
 // Initialize the register file
 regis_file Register_file = {
 		.WORD = {
-			{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }, // Registers being initialized to 0
+			{ 0x0000, 0x1111, 0x2222, 0x3333, 0x4444, 0x0000, 0x0000, 0x0000 }, // Registers being initialized to 0
 			{ 0x0000, 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0xFFFF }  // Constants getting the constant value 
 		}
 };
@@ -307,8 +307,98 @@ void Execute_Move(void) {
 
 // this would be used to execcute the Store adn the store relative instruction
 
+
+
+
+
+
+
 void Store_instruction(void) {
-	// first we would need to get the source register
-	unsigned short SSS = GET_SSS(Instruction_Register); // This is the source register index from the register file
-	// now we could access the refgister using the  macros we have
+	// For store, the source register holds the data to be stored,
+	// and the destination register provides the memory address.
+	unsigned short SRC = GET_SSS(Instruction_Register);  // Source register: data to store
+	unsigned short DDD = GET_DDD(Instruction_Register);  // Destination register: base address
+
+#ifdef DEBUG
+	printf("\nAt Store_instruction function start\n");
+	printf("Source Register R%d: %04X\n", SRC, Source_Register(SRC, REGISTER));
+	printf("Destination Register R%d: %04X\n", DDD, Destination_Register(DDD, REGISTER));
+	printf("Memory at destination is: %04X\n", MEMORY_WORD(Destination_Register(DDD, REGISTER)));
+#endif
+
+	// Determine instruction type: ST (non-relative) vs. STR (relative)
+	bool is_STR = GET_BIT(Instruction_Register, 15);  // If set, this is a store relative
+
+	bool prepose = FALSE;      // Indicates pre-indexing
+	bool decrement = FALSE;    // Indicates a decrement operation
+	bool increment = FALSE;    // Indicates an increment operation
+	unsigned short offset = 0; // Offset for relative addressing
+
+	if (!is_STR) {
+		// Indexed addressing for ST: extract prepose, decrement, and increment bits
+		prepose = GET_BIT(Instruction_Register, PRPO);
+		decrement = GET_BIT(Instruction_Register, DEC);
+		increment = GET_BIT(Instruction_Register, INC);
+	}
+	else {
+		// For store relative (STR), get and sign‑extend the 7‑bit offset
+		offset = GET_RELATIVE_OFFSET(Instruction_Register);
+		if (offset & 0x40) {
+			offset |= 0xFF80;  // Sign extension from 7-bit to 16-bit
+#ifdef DEBUG
+			printf("Offset: %d\n", (signed short)offset);
+#endif
+		}
+	}
+
+	// Determine the step size: either a byte or word operation
+	unsigned short step_size = (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) ? Byte_Size : WORD_SIZE;
+
+	// If pre-indexing is used, adjust the destination register (memory address) before accessing memory.
+	if (prepose && !is_STR) {
+		// When pre-indexing, update the destination register by adding (or subtracting) step_size.
+		Destination_Register(DDD, REGISTER) += (increment ? step_size : (-1 * step_size));
+#ifdef DEBUG
+		printf("Destination Register R%d after pre-indexing: %04X\n", DDD, Destination_Register(DDD, REGISTER));
+#endif
+	}
+
+	// Compute the effective memory address: base address plus any relative offset.
+	unsigned short effective_address = Destination_Register(DDD, REGISTER) + offset;
+	mar = effective_address;  // Set the Memory Address Register
+
+#ifdef DEBUG
+	printf("\nBefore bus access in Store_instruction\n");
+	printf("Effective Memory Address: 0x%04X\n", mar);
+	printf("Memory at effective address before store: %04X\n", MEMORY_WORD(effective_address));
+#endif
+
+	// Perform the store operation using the bus.
+	// For a word operation, store the entire 16-bit content of the source register.
+	// For a byte operation, store only the low byte.
+	if (GET_BIT(Instruction_Register, W_B_BIT) == WORD) {
+		unsigned short data = Source_Register(SRC, REGISTER);
+		bus(mar, &data, WRITING, WORD);
+	}
+	else if (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) {
+		unsigned short data = Source_Register(SRC, REGISTER) & 0x00FF;
+		bus(mar, &data, WRITING, BYTE);
+	}
+
+	// If using post-indexing (i.e. not pre-indexed and not relative addressing),
+	// update the destination register after the store.
+	if (!prepose && !is_STR) {
+		Destination_Register(DDD, REGISTER) += (increment - decrement) * step_size;
+#ifdef DEBUG
+		printf("Destination Register R%d after post-indexing: %04X\n", DDD, Destination_Register(DDD, REGISTER));
+#endif
+	}
+
+#ifdef DEBUG
+	printf("\nEnd of Store_instruction\n");
+	printf("Source Register R%d: %04X\n", SRC, Source_Register(SRC, REGISTER));
+	printf("Destination Register R%d: %04X\n", DDD, Destination_Register(DDD, REGISTER));
+	printf("Memory at effective address (0x%04X) after store: %04X\n", mar, MEMORY_WORD(effective_address));
+#endif
 }
+

@@ -40,7 +40,7 @@ void display_memory() {
 
 // This function is going to take the start and end location as arguments adn display the memory between those location (inclusive)
 // It will also display them according to the variable thats been passed here that is either as a word or a byte 
-void print_memory(const short start, const short end, char w_or_b) {
+void print_memory(const unsigned short start, const unsigned short end, char w_or_b) {
 
     // First need to check if we want to print it in word format or byte format
 

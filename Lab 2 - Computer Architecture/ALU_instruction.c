@@ -129,9 +129,6 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 	printf("Destination val: %04X\n", Destination_Register(DDD));
 #endif 
 
-
-
-
 	// if it is the SUB or the SUBC then we would need to take the compliment of the 
 	// value in the stored bit
 	if (GET_BITS_9_8(Instruction_Register) == SUB || GET_BITS_9_8(Instruction_Register) == SUBC){
@@ -182,8 +179,6 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 	// and we are not using pointers as we dont want the value to be updated 
 	update_psw((unsigned short)source_val, Destination_val, Destination_Register(DDD), W_B, Addition);
 
-
-
 }
 
 // now we need ti take care of the compare statments 
@@ -232,7 +227,7 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 		break;
 	}
 	// now we would update the psw 
-	update_psw(source, destination, result, W_B, Compare);
+	update_psw(source, destination, result, W_B, Not_Addition);
 	if (!not_update_flag) {
 		destination = result;
 		if (W_B == WORD) {
@@ -258,7 +253,6 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 // they have been grouped together as they need 
 // the modifed source to be executed
 // there are 3 instruction in this family and those are 
-// 
 void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD) {
 	// first wee wold perfform the bit set and th bit clear insttructions
 	// as theey would modify the destination registor
@@ -278,14 +272,16 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 		
 		// since the destination has been modified we would pass it as the result and the temp 
 		// that holds the original val of destinations as the destination
-		update_psw(source, temp, destination, W_B, Compare);
+		update_psw(source, temp, destination, W_B, Not_Addition);
+		break;
 
 	case 3: // Bit Set
 
 		destination = destination | (1 << source); // perform the operation
 		// since the destination has been modified we would pass it as the result and the temp 
 		// that holds the original val of destinations as the destination
-		update_psw(source, temp, destination, W_B, Compare);
+		update_psw(source, temp, destination, W_B, Not_Addition);
+		break;
 
 	}
 
@@ -293,47 +289,166 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 }
 
 
+// this wwill handle the instructions MOV -> CEX in generla 
+// but for A1 only need till sxt
+
+void handle_other_inst(void) {
+
+	switch (GET_BIT_9_7(Instruction_Register)) {
+
+	case 0: // move instruction
+	{
+		bool Wo_by = GET_BIT(Instruction_Register, 6);
+
+
+		if (Wo_by) {
+			// if it is a byte operations then we would
+			// only change the low byte
+#ifdef DEBUG
+			printf("Before the move byte\n");
+			printf("Destination R%d: %04X\n", DESTI(Instruction_Register), Destination_Register_Low_Byte(DESTI(Instruction_Register)));
+			printf("Source Register R%d: %04X\n", Sourc(Instruction_Register), Source_Register(Sourc(Instruction_Register), 0));
+
+#endif
+			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(Sourc(Instruction_Register), 0);
+#ifdef DEBUG
+			printf("After the move byte\n");
+			printf("Destination R%d: %02X\n", DESTI(Instruction_Register), Destination_Register_Low_Byte(DESTI(Instruction_Register)));
+			printf("Source R%d: %02X\n", Sourc(Instruction_Register), (unsigned char)Source_Register(Sourc(Instruction_Register), 0));
+
+#endif
+			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(Sourc(Instruction_Register), 0);
+
+		}
+		else {
+			// if it is a word operation then we would update the whole register
+#ifdef DEBUG
+			printf("Before the move word\n");
+			printf("Destination R%d: %04X\n", DESTI(Instruction_Register) ,Destination_Register(DESTI(Instruction_Register)));
+			printf("Source  R%d: %04X\n", Sourc(Instruction_Register), Source_Register(Sourc(Instruction_Register),0));
+
+#endif
+			Destination_Register(DESTI(Instruction_Register)) = Source_Register(Sourc(Instruction_Register),0);
+#ifdef DEBUG
+			printf("After the move word\n");
+			printf("Destination R%d: %04X\n", DESTI(Instruction_Register), Destination_Register(DESTI(Instruction_Register)));
+			printf("Source R%d: %04X\n", Sourc(Instruction_Register), Source_Register(Sourc(Instruction_Register), 0));
+
+#endif
+		}
+		break;
+
+	}
+	case 1: // SWAP instruction
+	{
+
+		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+		Source_Register(Sourc(Instruction_Register), 0) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+
+		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+
+		break;
+	}
+	case 2:
+		// there could be multiple instructions here so we need to do further analysis
+		decode_single_operand();
+	case 3:
+		printf("\n\n\nIllegal instructions not valid \n\n");
+		break;
 
 
 
 
+	}
 
 
-// this wwill handle the instructions MOV -> CEX
-// Not implemented yet 
-// Not for Lab 3
-//void handle_other_inst(void) {
-//
-//	switch (GET_BIT_9_7(Instruction_Register)) {
-//
-//	case 0: // move instruction
-//	{
-//		bool Wo_by = GET_BIT(Instruction_Register, 6);
-//
-//
-//		if (Wo_by) {
-//			// if it is a byte operations then we would
-//			// only change the low byte
-//			Destination_Register_Low_Byte(DESTI(Instruction_Register)) = (unsigned char)Source_Register(0, Sourc(Instruction_Register));
-//
-//		}
-//		else {
-//			// if it is a word operation then we would update the whole register
-//			Destination_Register(DESTI(Instruction_Register)) = Source_Register(0, Sourc(Instruction_Register));
-//			
-//		}
-//		break;
-//
-//	}
-//	case 1: // SWAP instruction
-//
-//		Destination_Register_Low_Byte(DESTI(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
-//		Source_Register(0, Sourc(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
-//		Destination_Register_Low_Byte(DESTI(Instruction_Register)) = Destination_Register_Low_Byte(DESTI(Instruction_Register)) ^ Source_Register(0, Sourc(Instruction_Register));
-//
-//
-//		break;
-//	}
-//
-//
-//}
+}
+
+
+void decode_single_operand(void) {
+
+	// so the first thing we need to do is 
+	// to get which is the destination register 
+	// some of these instruction can also be eith er word or byte so we would also need to determine that 
+
+	unsigned char DDD = DESTI(Instruction_Register);
+	bool Wo_by = GET_BIT(Instruction_Register, W_B_BIT);
+	Temp_Register = Destination_Register(DDD);
+	// these instruction can be determined through the bits 5 to 3
+	// we are reusing the getting the 
+	unsigned char decide_bits = Dec_Bit_Single_op(Instruction_Register);
+
+	switch (decide_bits) {
+
+	case 0: // SRA
+		if (!Wo_by) { // word operation
+			Destination_Register(DDD) = Destination_Register(DDD) >> 1;
+		}
+		else { // byte operation
+			Destination_Register_Low_Byte(DDD) = Destination_Register_Low_Byte(DDD) >> 1;
+		}
+		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+
+		break;
+
+	case 1: // RRC
+	{
+		// the carry would be the lsb of the register
+		bool old_Carry = CARRY;
+		CARRY = GET_BIT(Destination_Register(DDD), 0);
+		unsigned char carry_pos = 0;
+
+		if (!Wo_by) { // word operation
+			carry_pos = 15;
+
+			Destination_Register(DDD) = (Destination_Register(DDD) >> 1) | (old_Carry << carry_pos);
+		}
+		else { // byte operation
+			carry_pos = 7;
+			Destination_Register_Low_Byte(DDD) = (Destination_Register_Low_Byte(DDD) >> 1) | (old_Carry << carry_pos);
+
+		}
+		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+		break;
+	}
+
+	case 2: // comp
+		if (!Wo_by) { // word operation
+			Destination_Register(DDD) = ~Destination_Register(DDD);
+
+		}
+		else { // byte operation
+			Destination_Register_Low_Byte(DDD) = ~Destination_Register_Low_Byte(DDD);
+		}
+		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+		break;
+
+	case 3: // swpb
+		// for this we need to swap the lower and the higher bytes of the register 
+		Destination_Register(DDD) = (Destination_Register(DDD) << 8) | (Destination_Register(DDD) >> 8);
+		break;
+	case 4: // sxt
+	{
+
+		// check the bit 7 so see if it a positive or a negative	
+		bool check_bit = GET_BIT(Destination_Register(DDD), 7);
+
+		if (check_bit) {
+			// if it is negative then we would need to extend the sign
+			// we would need to set the higher bits to 1
+			Destination_Register(DDD) = Destination_Register(DDD) | 0xFF00;
+		}
+		else {
+			// if it is positive then we would need to extend the sign
+			// we would need to set the higher bits to 0
+			Destination_Register(DDD) = Destination_Register(DDD) & 0x00FF;
+		}
+		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+		break;
+	}
+	}
+
+
+
+
+}

@@ -72,4 +72,4 @@ extern bool Validate_CheckSum(const char* buffer); // Validates the S Record by 
 
 // Functions to Writee the contents of the memory
 extern void display_memory(void); // asks the user which of the memory they want to display adn how 
-extern void print_memory(const short start, const short end, char w_or_b); // Displays the memory contents between the start and end positions in either word format or byte format
+extern void print_memory(const unsigned short start, const unsigned short end, char w_or_b); // Displays the memory contents between the start and end positions in either word format or byte format

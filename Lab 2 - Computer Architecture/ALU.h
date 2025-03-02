@@ -16,6 +16,8 @@
 
 #define GET_BITS_11_8(x) ( ((x) >> 8) & 0x0F  ) // getting the deciding bits for the first few  Arthamatic instructions 
 #define GET_BIT_9_7(x) (((x) >> 7) & 0x07) // getting the deciding bits for the rest of Arthamatic instructions 
+#define Dec_Bit_Single_op(x)   ( ((x) >> 3) & 0x7  ) // this can get the 5th to 3rd bit from the value
+
 
 #define SUB 2 // value for the identifying bits for the sub instruction
 #define SUBC 3 // value for the identifying bits for the subc instruction
@@ -36,3 +38,5 @@ extern void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char S
 
 // Not implemented 
 extern void handle_other_inst(void); // handels the rest fo the ALU instructions 
+
+extern void decode_single_operand(void);; // this would help us carry outh the instruction from SRA  to sxt

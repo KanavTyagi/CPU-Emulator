@@ -72,7 +72,7 @@ extern PSW psw; // This is the psw that is going to be used to store the flags
 // Enum to know operation so that only the needed flags are update 
 typedef enum {
 	Addition,
-	Compare
+	Not_Addition
 } Add_OR_Comp;
 
 

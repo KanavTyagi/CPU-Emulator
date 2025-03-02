@@ -129,3 +129,6 @@ void read_next_instruction() {
 
     }
 }
+
+
+// this is the function that would be 

@@ -130,9 +130,12 @@ void decode_instruction(void) {
             break;
             // case 3 adn case 4 are going to be invalid instructions
             // case 5 is illegal not to be implemented ever
-        case 3: // Not for Lab 3
-		case 4: // Not for Lab 3
-            handle_other_inst(); // Not implemented yet not for lab 3
+        case 3: // this would perforem the other instruction in the ALu group\\
+            // these would be instructions from MOV --> SXT
+            handle_other_inst();
+            break;
+		case 4: // Not needed for A1
+            //handle_other_inst(); // Not implemented yet not for lab 3
             break;
 
         case 6: // LD
@@ -140,13 +143,15 @@ void decode_instruction(void) {
             Load_instruction(); // execute the load instruction
             break;
         case 7:// ST
-            //printf("Store_instruction()\n"); // execute the store instruction
+            printf("Store_instruction()\n"); // execute the store instruction
+            Store_instruction();
             break;
         default:
             printf("Invalid Instruction\n");
             printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
             break;
         };
+        break;
 
 	case 3: // these would be the move instructions so we would disaply the instruction for now 
         //printf("Move instruction: 0x%04X\n", Instruction_Register);
@@ -161,6 +166,7 @@ void decode_instruction(void) {
 	case 6: // These both would be the store instructions and we would not be needed to decode in this lab
 	case 7: // so we would just display the instruction
         // printf("STR: 0x%04X\n", Instruction_Register);
+        Store_instruction();
         break;
 	default: // If the instruction is not in the above groups then it is invalid for our use case 
         printf("Unknown instruction.\n");
