@@ -11,6 +11,8 @@
 #include "Decode.h"
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
+#include "Suplement.h"
+
 
 union Memory memory = { Initilizer }; // Initialize the memory to 0 as there cant be an instruction 0x0000 (can be but doesnt make sense to have a bracnh with offset 0)
 bool Error_Flag = FALSE; // This flag is going to be used to check if there is an error in the file that is being processed
@@ -19,6 +21,8 @@ unsigned short mar = Initilizer; // This is the memory address register that is 
 unsigned short starting_address = Initilizer; // This is the starting address of the program
 unsigned short Instruction_Register = Initilizer; // This is the instruction register that is going to be used to store the instruction that is going to be read from the memory
 
+volatile sig_atomic_t ctrl_c_fnd = 0;
+unsigned short breakpoint = NULL;
 
 int main(int argc, char* argv[]) {
     printf("\n\n\n woring in A1 \n\n\n");
@@ -52,6 +56,9 @@ int main(int argc, char* argv[]) {
         // Display the extracted filename and starting address
         printf("Source Filename: %s\n", file_name);
         printf("Starting Address: 0x%04X\n", starting_address);
+        // Initialize the Control-C handler 
+        ctrl_c_fnd = FALSE;
+        signal(SIGINT, sigint_hdlr);
         instruction_menue();
         printf("-------------------------------------------------");
         //Check_memmory();

@@ -148,7 +148,7 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 		printf("\n after updateing \nAdding carry is %d and the extra bit is %d\n", CARRY, Extra_add_bit);
 	}
 	// if we are doing the instruction on word that is the whole 2 bytes then
-	// we would access the register as words
+	// we would access the register as word
 	if (W_B == WORD) {
 
 		// we are going to typecast the source val as a signed short

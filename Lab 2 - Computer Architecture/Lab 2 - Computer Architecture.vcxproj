@@ -132,6 +132,7 @@
     <ClInclude Include="Decode.h" />
     <ClInclude Include="Loader.h" />
     <ClInclude Include="Load_instruction.h" />
+    <ClInclude Include="Suplement.h" />
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ALU_instruction.c" />

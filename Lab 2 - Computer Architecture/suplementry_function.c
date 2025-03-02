@@ -19,10 +19,24 @@
 #include "Loader.h"
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
+#include "Suplement.h"
 
 
  // uncomment the line below to enable debug mode
 //#define DEBUG
+
+
+ // Busy-wait for 'seconds' seconds
+void my_sleep(unsigned int seconds) {
+    time_t start = time(NULL);
+    while ((time(NULL) - start) < seconds) {
+        // do nothing, just spin
+    }
+}
+
+
+
+
 
 // This function is going to be used to change the program counter
 // by taking the input from the user 
@@ -34,7 +48,7 @@ void change_program_counter() {
 
 	unsigned int new_pc; // Variable to store the new program counter
 
-    printf("Enter new Program Counter (hexadecimal, e.g., 1A3F): ");
+    printf("Enter new Program Counte: ");
 	if (scanf("%x", &new_pc) == TRUE) { // Read a hexadecimal number
 
         if (validate_PC(new_pc)) {
@@ -131,4 +145,48 @@ void read_next_instruction() {
 }
 
 
-// this is the function that would be 
+// this is the function that would be ctrl c software 
+
+void sigint_hdlr() {
+    ctrl_c_fnd = TRUE;
+    // Reinitialize SIGINT handler
+    signal(SIGINT, sigint_hdlr);
+}
+
+
+// print menue 
+
+void print_menue() {
+    
+    printf("\n===== MENU =====\n");
+    printf("Current Program Counter : %04X\n", PC);
+    printf("0. Exit\n");
+    printf("1. Run CPU\n");
+    printf("2. Input custom instruction\n");
+    printf("3. Display memory\n");
+    printf("4. Change program counter\n");
+    printf("5. Print out the Register\n");
+    printf("6. Print the PSW register value\n");
+	printf("B or b  Set Breakpoint\n");
+    printf("Enter your choice: ");
+}
+
+// Setting break points 
+
+
+void setup_breakpoint(void) {
+
+
+    printf("Enter Breakpoint: ");
+    if (scanf("%x", &breakpoint) == TRUE) { // Read a hexadecimal number
+
+
+        printf("Break Point at : %04X\n", breakpoint); // Display the breakpoint
+
+    }
+    else { // Invalid input would take the user back to the main menue 
+        printf("Invalid input, Failed Reading\n");
+    }
+
+    getchar(); // Clear input buffer
+}

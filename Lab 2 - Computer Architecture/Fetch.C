@@ -18,6 +18,10 @@
 #include "Decode.h"
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
+#include "Suplement.h"
+
+
+
 
 
 // Turn on and off diagnostics 
@@ -186,63 +190,155 @@ void decode_instruction(void) {
 // then according to the users choice the appropriate function would be called
 void instruction_menue(void) {
     //getchar(); // clear the memory buffer
-	char choice; // User choice
-	int continue_program = TRUE;  // Control flag to make sure we can exit the loop
-                                  // Would need to be updated in the next tasks 
-								  // Implement the Ctrl + C to exit the program
 
+    int continue_program = TRUE;
+    int counting = 0;
+    char choice = 0;
+    // Initialize the Control-C handler
+    ctrl_c_fnd = FALSE;
+    signal(SIGINT, sigint_hdlr);
+
+    print_menue();
+    // Continuous loop that reads the next instruction every second
     while (continue_program) {
-        // Display Menu
-        printf("\n===== MENU =====\n");
-        printf("Current Program Counter : %04X\n", PC);
-        printf("0. Exit\n");
-        printf("1. Read next instruction\n");
-        printf("2. Input custom instruction\n");
-        printf("3. Display memory\n");
-        printf("4. Change program counter\n");
-        printf("5. Print out the Register\n");
-        printf("6. Print the PSW register value\n");
-        printf("Enter your choice: ");
-
+        ctrl_c_fnd = FALSE;
         // Get user choice
-        scanf(" %c", &choice);
+        scanf("%c", &choice);
+
         getchar(); // Clear input buffer
-		printf("\n");   
-        // Handle user choice
-        switch (choice) {
-        case '0': // Exit program
-            printf("Exiting...\n");
-            continue_program = FALSE;  // Exit loop
-            break;
 
-		case '1': // Read next instruction from memory
-            read_next_instruction();
-            break;
+#ifdef DEBUG
+        printf("User choice %c", choice);
+#endif
+    switch (choice) {
+       case '0': // Exit program
+           printf("Exiting...\n");
+           continue_program = FALSE;  // Exit loop
+           break;
 
-		case '2': // Input custom instruction and decode it
-            input_custom_instruction();
-            break;
+       case '1': // Read next instruction from memory
+       {
 
-		case '3': // Display memory contents
-            display_memory();
-            break;
+           bool stop_exec = FALSE;
+           read_next_instruction();
+         
+           while (Instruction_Register != 0 && !stop_exec) {
+               if (ctrl_c_fnd) {
+                   printf("\nControl-C detected. Exiting continuous instruction mode...\n");
+                   stop_exec = TRUE;
+               }
+               else if (PC == breakpoint) {
+                   printf("Breakpoint reached. Exiting Execution...\n");
+                   printf("PC: %04X\n Breakpoint: %04X\n", PC, breakpoint);
+                   stop_exec = TRUE;
+               }
+               else {
+                   counting++;
+                   read_next_instruction();
+                   printf("Count : %d\n", counting);
 
-		case '4': // Change program counter
-            change_program_counter();
-            break;
-		case '5': // Print out the Register
-			print_register_file();
-			break;
+                   my_sleep(1);  // Delay 1 second between instructions
+               }
+
+           }
+           break;
+       }
+
+   	    case '2': // Input custom instruction and decode it
+               input_custom_instruction();
+               break;
+
+   	    case '3': // Display memory contents
+               display_memory();
+               break;
+
+   	    case '4': // Change program counter
+               change_program_counter();
+               break;
+   	    case '5': // Print out the Register
+   		    print_register_file();
+   		    break;
         case '6':
             print_PSW();
+            break;
+        case 'b': case 'B':
+            setup_breakpoint();
             break;
         default:
             printf("Invalid choice. Please enter a number between 1 and 5.\n");
             break;
-        }
     }
-}
+    print_menue();
+    }
 
+
+
+
+
+
+
+
+    //char choice; // User choice
+    //int continue_program = TRUE;  // Control flag to make sure we can exit the loop
+ //                                 // Would need to be updated in the next tasks 
+    //							  // Implement the Ctrl + C to exit the program
+
+ //   while (continue_program) {
+ //       if (ctrl_c_fnd) {
+ //           printf("\nControl-C detected. Exiting menu...\n");
+ //           continue_program = FALSE;
+ //           break;
+ //       }
+ //       // Display Menu
+ //       printf("\n===== MENU =====\n");
+ //       printf("Current Program Counter : %04X\n", PC);
+ //       printf("0. Exit\n");
+ //       printf("1. Read next instruction\n");
+ //       printf("2. Input custom instruction\n");
+ //       printf("3. Display memory\n");
+ //       printf("4. Change program counter\n");
+ //       printf("5. Print out the Register\n");
+ //       printf("6. Print the PSW register value\n");
+ //       printf("Enter your choice: ");
+
+ //       // Get user choice
+ //       scanf(" %c", &choice);
+ //       getchar(); // Clear input buffer
+    //	printf("\n");   
+ //       // Handle user choice
+ //       switch (choice) {
+ //       case '0': // Exit program
+ //           printf("Exiting...\n");
+ //           continue_program = FALSE;  // Exit loop
+ //           break;
+
+    //	case '1': // Read next instruction from memory
+ //           read_next_instruction();
+ //           break;
+
+    //	case '2': // Input custom instruction and decode it
+ //           input_custom_instruction();
+ //           break;
+
+    //	case '3': // Display memory contents
+ //           display_memory();
+ //           break;
+
+    //	case '4': // Change program counter
+ //           change_program_counter();
+ //           break;
+    //	case '5': // Print out the Register
+    //		print_register_file();
+    //		break;
+ //       case '6':
+ //           print_PSW();
+ //           break;
+ //       default:
+ //           printf("Invalid choice. Please enter a number between 1 and 5.\n");
+ //           break;
+ //       }
+ //   }
+}
 
 
 
