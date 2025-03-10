@@ -50,7 +50,7 @@ union Memory {
 
 // Global Variable to srtoe the memory array
 extern union Memory memory; // Memmory array where data and instructions will be saved 
-
+extern unsigned int System_Clock;
 
 // Global Variable to store the file name and the starting address
 extern char file_name[FILENAME_SIZE]; // To read the file name from the S0 Record 
@@ -74,3 +74,4 @@ extern bool Validate_CheckSum(const char* buffer); // Validates the S Record by 
 // Functions to Writee the contents of the memory
 extern void display_memory(void); // asks the user which of the memory they want to display adn how 
 extern void print_memory(const unsigned short start, const unsigned short end, char w_or_b); // Displays the memory contents between the start and end positions in either word format or byte format
+extern void load_xme(void);

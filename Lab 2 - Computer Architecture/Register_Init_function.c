@@ -21,13 +21,13 @@
 #include "ALU.h"
 
  // Uncomment the following line to enable DEBUG mode
- #define DEBUG
+ // #define DEBUG
 
 // uncomment the following to print the registers in the bytes format
 // #define Chk_Mem_Bytes
 
 // uncomment this to debug the PSW
-#define DEBUGPSW
+// #define DEBUGPSW
 
 // initialize the truth table for the carry adn overflow bits 
 unsigned carry[2][2][2] = { 0, 0, 1, 0, 1, 0, 1, 1 };
@@ -36,7 +36,7 @@ unsigned overflow[2][2][2] = { 0, 1, 0, 0, 0, 0, 1, 0 };
 // Initialize the register file
 regis_file Register_file = {
 		.WORD = {
-			{ 0x0000, 0x1111, 0x2222, 0x3333, 0x4444, 0x0000, 0x0000, 0x0000 }, // Registers being initialized to 0
+			{ 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000 }, // Registers being initialized to 0
 			{ 0x0000, 0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0xFFFF }  // Constants getting the constant value 
 		}
 };

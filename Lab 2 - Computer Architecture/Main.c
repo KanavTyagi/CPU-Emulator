@@ -23,10 +23,10 @@ unsigned short Instruction_Register = Initilizer; // This is the instruction reg
 
 volatile sig_atomic_t ctrl_c_fnd = 0;
 unsigned short breakpoint = NULL;
+unsigned int System_Clock = 0;// This is the system clock that is going to be used to keep track of the number of cycles that have been executed
 
 int main(int argc, char* argv[]) {
-    printf("\n\n\n woring in A1 \n\n\n");
-
+ 
     char filename[FILENAME_SIZE];  // Buffer to store the filename
 
     // Check if a filename is provided as a command-line argument

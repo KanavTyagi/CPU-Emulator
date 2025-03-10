@@ -25,7 +25,7 @@
 
 
 // Turn on and off diagnostics 
-#define DEBUG
+// #define DEBUG
 
 // To test the instruction output uncomment the line to be able to test the output of the instructions
 //#define TESTING
@@ -36,16 +36,19 @@
 // mbr gets the data from the memory location at mar 
 // can access it in word or byte
 void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B) {
-    printf("Entering the Bus function \n\n\n");
+
+
+    // bus would access the memory and then will be 3 Cpu clock Cylcles
+	System_Clock += 3; // Increment the system clock by 3 cycles
 	// Check if we are reading or writing
 	if (R_OR_W == READING) {
 		// If we are reading, check whether it's a word or a byte
 		if (W_O_B == WORD) {
 			// Read a word from memory
 			*mbr = memory.word[mar >> 1];
-
+#ifdef DEBUG
 			printf("\nRead Word from Memory at address 0x%04X: 0x%04X\n", mar, *mbr);
-
+#endif
 			
 		}
 		else if (W_O_B == BYTE) {
@@ -83,14 +86,17 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 
 // Function to fetch an instruction from memory using the bus function
 // As we are fetching instructions we would be reading from the memory 
-// The instruction is 2 bytes long so we would read a word from the memory
+// The instruction is 2 bytes long so we would read a word from the memory 
+// This function stores the value in the instruction register so 
+// dfoesnt need to call any other function
 void fetch_instruction(void) {
+    // Fetching takes 1 clock cycle
+	System_Clock++; // Increment the system clock by 1 cycle
 
     // To Read instruction from memory we would use the bus 
 	mar = PC; // Set the memory address register to the program counter
 	bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
     Instruction_Register = mbr; // Get the instruction that is stored in the memory buffer register
-    validate_PC(PC);
     if (PC < Max_PC) { // If the program counter is at the end of the memory then the program has ended
         PC += Prog_Step;  // Increment program counter by 2 here as this is where we would have read an instruction from the memory 
         // and would need to update the program counter to the next instruction
@@ -110,6 +116,9 @@ void fetch_instruction(void) {
 // This function will take an instruction as input and decode it 
 // The instruction passed can be from the memory or a custom instruction that has been entered by the user
 void decode_instruction(void) {
+
+	// Decoding an instruction takes 1 clock cycle
+    System_Clock++; 
     // Get the top 3 bits of the instruction to decode the first step
 	unsigned first3 = GET_TOP3(Instruction_Register);
     
@@ -177,13 +186,9 @@ void decode_instruction(void) {
 		printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
         break;
     }
+	// at this point the instruction has been executed and the system clock WOULD NEED TO be incremented
+	System_Clock++; // Increment the system clock by 1 cycle
 }
-
-
-
-
-
-
 
 // Main menu function
 // This function is going to be used to give the user the menue
@@ -208,67 +213,55 @@ void instruction_menue(void) {
         getchar(); // Clear input buffer
 
 #ifdef DEBUG
-        printf("User choice %c", choice);
+        printf("User choice %c\n", choice);
 #endif
     switch (choice) {
-       case '0': // Exit program
+        case '0': // Exit program
            printf("Exiting...\n");
            continue_program = FALSE;  // Exit loop
            break;
 
-       case '1': // Read next instruction from memory
-       {
-
-           bool stop_exec = FALSE;
-           read_next_instruction();
-         
-           while (Instruction_Register != 0 && !stop_exec) {
-               if (ctrl_c_fnd) {
-                   printf("\nControl-C detected. Exiting continuous instruction mode...\n");
-                   stop_exec = TRUE;
-               }
-               else if (PC == breakpoint) {
-                   printf("Breakpoint reached. Exiting Execution...\n");
-                   printf("PC: %04X\n Breakpoint: %04X\n", PC, breakpoint);
-                   stop_exec = TRUE;
-               }
-               else {
-                   counting++;
-                   read_next_instruction();
-                   printf("Count : %d\n", counting);
-
-                   my_sleep(1);  // Delay 1 second between instructions
-               }
-
-           }
-           break;
-       }
+        case '1': // Read next instruction from memory
+            Run_CPU();
+            break;
 
    	    case '2': // Input custom instruction and decode it
-               input_custom_instruction();
-               break;
+            input_custom_instruction();
+            break;
 
    	    case '3': // Display memory contents
-               display_memory();
-               break;
+            display_memory();
+            break;
 
    	    case '4': // Change program counter
-               change_program_counter();
-               break;
+            change_program_counter();
+            break;
    	    case '5': // Print out the Register
    		    print_register_file();
    		    break;
-        case '6':
+
+        case '6': // print out the PSW register 
             print_PSW();
             break;
+
         case 'b': case 'B':
             setup_breakpoint();
+            break;
+		case 'r': case 'R':
+			update_register();
+			break;
+        case 'l': case 'L':
+            printf("\n\n control here \n\n\n");
+            load_xme();
             break;
         default:
             printf("Invalid choice. Please enter a number between 1 and 5.\n");
             break;
     }
-    print_menue();
+	printf("System  Cycles: %d CPU cycles\n", System_Clock);
+	printf("Enter M or m to display the menue\n");
+    printf("Enter your choice: ");
+
     }
 
 

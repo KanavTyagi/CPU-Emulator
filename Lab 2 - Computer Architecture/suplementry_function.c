@@ -27,15 +27,50 @@
 
 
  // Busy-wait for 'seconds' seconds
-void my_sleep(unsigned int seconds) {
-    time_t start = time(NULL);
-    while ((time(NULL) - start) < seconds) {
+void my_sleep_ms(unsigned int ms) {
+    clock_t start = clock();
+    // Calculate how many clock ticks we need to wait
+    // CLOCKS_PER_SEC is often 1000 or 1000000 depending on the system.
+    clock_t waitTicks = (ms * CLOCKS_PER_SEC) / 1000;
+
+    while ((clock() - start) < waitTicks) {
         // do nothing, just spin
     }
 }
 
 
+void Run_CPU(void) {
+    // flag to keep track of the state of execution
+    bool stop_exec = FALSE;
+    read_next_instruction(); // read the first instruction
 
+
+    // we will keep reading till we reach the end of the code 
+    // or the stop execution is reached which could be either 
+	// the user pressing ctrl c or the breakpoint is reached
+
+    while (Instruction_Register != 0 && !stop_exec) { 
+        if (ctrl_c_fnd) {
+            printf("\nControl-C detected stoping execution...\n");
+            stop_exec = TRUE;
+        }
+        else if (PC == breakpoint) {
+            printf("Breakpoint reached. stoping execution...\n");
+            printf("PC: %04X\n Breakpoint: %04X\n", PC, breakpoint);
+            breakpoint = NULL;
+
+            stop_exec = TRUE;
+        }
+        else {
+           
+            read_next_instruction();
+            
+
+            my_sleep_ms(20);  // Delay 1 second between instructions
+        }
+
+    }
+}
 
 
 // This function is going to be used to change the program counter
@@ -157,6 +192,7 @@ void sigint_hdlr() {
 // print menue 
 
 void print_menue() {
+
     
     printf("\n===== MENU =====\n");
     printf("Current Program Counter : %04X\n", PC);
@@ -167,7 +203,9 @@ void print_menue() {
     printf("4. Change program counter\n");
     printf("5. Print out the Register\n");
     printf("6. Print the PSW register value\n");
-	printf("B or b  Set Breakpoint\n");
+	printf("B or b Set Breakpoint\n");
+	printf("R or r Update Register\n");
+    printf("M or m Print Menue\n");
     printf("Enter your choice: ");
 }
 
@@ -189,4 +227,60 @@ void setup_breakpoint(void) {
     }
 
     getchar(); // Clear input buffer
+}
+
+
+void update_register(void) {
+
+    printf("Enter the register number you want to update: ");
+    int reg_num;
+    if (scanf("%d", &reg_num) == TRUE) { // Read a hexadecimal number
+
+        if (reg_num < 0 || reg_num > 7) {
+            printf("Invalid register number. Please enter a number between 0 and 7.\n");
+        }
+        else {
+            printf("Enter the new value for register %d: ", reg_num);
+            unsigned short new_value;
+            if (scanf("%hx", &new_value) == TRUE) { // Read a hexadecimal number
+                Destination_Register(reg_num) = new_value;
+
+                printf("Register %d updated to: %04X\n", reg_num, new_value); // Display the updated Register
+            }
+            else {
+                printf("Invalid input. Please enter a valid hex value.\n");
+            }
+            
+        }
+    }
+    else {
+        printf("Invalid input. Please enter a valid register number.\n");
+    }
+
+    getchar(); // Clear input buffer
+}
+
+void load_xme(void) {
+    char filename[FILENAME_SIZE];  // Buffer to store the filename
+    printf("Enter the S-Record filename: ");
+    if (scanf("%255s", filename) != 1) { // Limit input to prevent buffer overflow
+        printf("Failed to read the filename.\n");
+
+    }
+    if (file_open(filename) == NULL) {
+
+        printf("Failed to process the file: %s\n", filename);
+
+    }
+    ////////////////////////////////////////
+
+    if (Error_Flag == FALSE) {
+        // Display the extracted filename and starting address
+        printf("Source Filename: %s\n", file_name);
+        printf("Starting Address: 0x%04X\n", starting_address);
+        // Initialize the Control-C handler 
+        ctrl_c_fnd = FALSE;
+        signal(SIGINT, sigint_hdlr);
+        instruction_menue();
+    }
 }

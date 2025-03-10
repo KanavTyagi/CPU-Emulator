@@ -19,9 +19,9 @@
 #define Dec_Bit_Single_op(x)   ( ((x) >> 3) & 0x7  ) // this can get the 5th to 3rd bit from the value
 
 
-#define SUB 2 // value for the identifying bits for the sub instruction
-#define SUBC 3 // value for the identifying bits for the subc instruction
-#define ADDC 1 // value for the identifying bit for the ADDC instruction
+#define SUB 0x02 // value for the identifying bits for the sub instruction
+#define SUBC 0x03 // value for the identifying bits for the subc instruction
+#define ADDC 0x01 // value for the identifying bit for the ADDC instruction
 
 
 // to know when we are dealing with tregister and when using constants 
@@ -40,3 +40,4 @@ extern void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char S
 extern void handle_other_inst(void); // handels the rest fo the ALU instructions 
 
 extern void decode_single_operand(void);; // this would help us carry outh the instruction from SRA  to sxt
+extern void execute_DADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD); // Executes the DADD instructions 
