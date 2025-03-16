@@ -1,5 +1,5 @@
 #pragma once
-
+// makind sure in A2 
 
 #include <signal.h> 
 #include <time.h>

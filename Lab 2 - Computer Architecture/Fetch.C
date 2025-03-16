@@ -11,7 +11,7 @@
  * decode_instruction: Decodes an instruction passed to it and calls the corresponding function to execute the operation.
  * instruction_menu: Presents a menu to the user for interacting with the memory and instructions. 
  *
- */
+ */ 
 
 
 #include "Loader.h"
@@ -19,9 +19,6 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "Suplement.h"
-
-
-
 
 
 // Turn on and off diagnostics 
