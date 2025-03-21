@@ -12,7 +12,7 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "Suplement.h"
-
+#include "Cache.h"
 
 union Memory memory = { Initilizer }; // Initialize the memory to 0 as there cant be an instruction 0x0000 (can be but doesnt make sense to have a bracnh with offset 0)
 bool Error_Flag = FALSE; // This flag is going to be used to check if there is an error in the file that is being processed
@@ -60,6 +60,8 @@ int main(int argc, char* argv[]) {
         ctrl_c_fnd = FALSE;
         signal(SIGINT, sigint_hdlr);
         instruction_menue();
+        cache_init();
+        cache_display();
         printf("-------------------------------------------------");
         //Check_memmory();
     }

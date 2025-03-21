@@ -129,6 +129,7 @@
   <ItemGroup>
     <ClInclude Include="ALU.h" />
     <ClInclude Include="Branch_Inst.h" />
+    <ClInclude Include="Cache.h" />
     <ClInclude Include="Decode.h" />
     <ClInclude Include="Loader.h" />
     <ClInclude Include="Load_instruction.h" />
@@ -137,6 +138,7 @@
   <ItemGroup>
     <ClCompile Include="ALU_instruction.c" />
     <ClCompile Include="Branch_Instruction.c" />
+    <ClCompile Include="cache.c" />
     <ClCompile Include="Fetch.C" />
     <ClCompile Include="Memory_Display_functions.c" />
     <ClCompile Include="file_operation.c" />
