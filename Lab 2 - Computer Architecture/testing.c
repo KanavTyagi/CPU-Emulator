@@ -12,6 +12,5 @@ Log File to keep track of the changes made after the Lab 3 submission
 
 
 Need to do:
-- Testing the Compare functions
-- testing the bit instructions need to update the function
+
 */

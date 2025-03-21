@@ -1,5 +1,5 @@
 #pragma once
-// makind sure in A2 
+//////////////////////////// No changes from A 1 yet ///////////////////////////////////
 
 #include <signal.h> 
 #include <time.h>
