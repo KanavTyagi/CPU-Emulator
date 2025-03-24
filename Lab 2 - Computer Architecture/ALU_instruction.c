@@ -103,7 +103,7 @@ void DISPLAY_ARTH(void) {
 	}
 
 
-
+	
 
 
 }
@@ -227,7 +227,7 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 		result = destination | source;
 		break;
 	default:
-		printf("\n\n\n\n shits fucked cant be here \n\n\n");
+		printf("\n\n\n\n can t be here you dreaming\n\n\n");
 		break;
 	}
 	// now we would update the psw 
@@ -358,7 +358,6 @@ void handle_other_inst(void) {
 
 		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
 		Source_Register(Sourc(Instruction_Register), 0) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
-
 		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
 
 		break;
@@ -366,8 +365,9 @@ void handle_other_inst(void) {
 	case 2:
 		// there could be multiple instructions here so we need to do further analysis
 		decode_single_operand();
+		break;
 	case 3:
-		printf("\n\n\nIllegal instructions not valid \n\n");
+		printf("\n\n\n Illegal instructions not valid \n\n");
 		break;
 
 
@@ -469,47 +469,41 @@ void decode_single_operand(void) {
 
 void execute_DADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned char DDD)
 {
-	//Fetch source and destination
+	//get source and destination
 	unsigned int  source_val = Source_Register(SSS, R_C);
 	unsigned short destination_val = Destination_Register(DDD);
 
-	// Keep a copy of the old destination for PSW updates
+	// copy of the old destination 
 	unsigned short original_destination_val = destination_val;
 
-	// Extra_add_bit is your ‘carry-in’ bit for DADD
-	// which should come from the existing CPU state (CARRY) if your architecture
-	// says DADD uses the C bit as input.
-	unsigned char Extra_add_bit = CARRY; // or however you track carry-in
+	// Extra_add_bit is carry in  bit 
+	unsigned char Extra_add_bit = CARRY; 
 #ifdef DEBUG
-	printf("\n--- DADD Instruction ---\n");
-	printf("Source: R%1X -> 0x%04X\n", SSS, source_val);
-	printf("Destination: R%1X -> 0x%04X\n", DDD, destination_val);
+	printf("\nDADD Instruction\n");
+	printf("Source: R%1X :  0x%04X\n", SSS, source_val);
+	printf("Destination: R%1X : 0x%04X\n", DDD, destination_val);
 	printf("Carry-in: %d\n", Extra_add_bit);
 #endif
 
-	// We will store our final result here
+	// vaariable to store  final result 
 	unsigned int result = 0;
-	// We do the initial binary add, but do not store it in the register yet
-	// We'll do nibble-by-nibble decimal correction on 'sum'.
-	if (W_B == WORD)
-	{
-		// 16-bit sum
-		unsigned int sum = (unsigned int)destination_val
-			+ (unsigned int)source_val
-			+ (unsigned int)Extra_add_bit;
-
-		// nibble-by-nibble correction for 4 nibbles (16 bits)
-		unsigned int carry_out = 0;
+	// do the initial binary add 
+	// do nibble by nibble decimal correction
+	unsigned int carry_out = 0;
+	if (W_B == WORD){
+		unsigned short sum = destination_val + source_val + Extra_add_bit;
+		 
+		// correction for 4 nibbles 
 		result = 0;
 
-		for (int nib = 0; nib < 4; nib++)
-		{
+		for (int nib = 0; nib < 4; nib++){
 			unsigned int nibble = ((sum >> (4 * nib)) & 0xF) + carry_out;
 			carry_out = 0;
 
-			// If nibble > 9 => BCD correction: add 6, set carry for next nibble
-			if (nibble > 9)
-			{
+			// If nibble > 9  BCD correction: add 6, set carry for next nibble
+			// no need to do  the correction since it is the porgrammers responsibility to make sure
+			// these are valid BCD 
+			if (nibble > 9)	{
 				nibble += 6;
 				carry_out = 1;
 			}
@@ -517,63 +511,47 @@ void execute_DADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigne
 			result |= (nibble & 0xF) << (4 * nib);
 		}
 
-		// The final carry_out after the highest nibble goes to the CPU carry bit
-		CARRY = carry_out;
 
 		// Write the corrected result back to the destination
 		Destination_Register(DDD) = (unsigned short)(result & 0xFFFF);
 	}
-	else
-	{
-		// 8-bit sum (Byte)
-		// Only operate on the lower byte of the register for MSP430 byte ops
-		unsigned int sum = (unsigned int)(Destination_Register_Low_Byte(DDD))
-			+ (unsigned int)(source_val & 0xFF)
-			+ (unsigned int)Extra_add_bit;
+	else {
+		// 8-bit sum 
+		// Only operate on the lower byte of the register 
+		unsigned short sum =Destination_Register_Low_Byte(DDD) + (source_val & 0xFF) +  Extra_add_bit;
 
-		unsigned int carry_out = 0;
+	
 		unsigned int corrected_byte = 0;
 
-		// nibble-by-nibble correction for 2 nibbles (8 bits)
-		for (int nib = 0; nib < 2; nib++)
-		{
+		// nibble-by-nibble correction for 2 nibbles
+		for (int nib = 0; nib < 2; nib++){
 			unsigned int nibble = ((sum >> (4 * nib)) & 0xF) + carry_out;
 			carry_out = 0;
 
-			if (nibble > 9)
-			{
+			if (nibble > 9){
 				nibble += 6;
 				carry_out = 1;
 			}
 			corrected_byte |= (nibble & 0xF) << (4 * nib);
 		}
 
-		// The final carry_out after the highest nibble goes to CPU carry
-		CARRY = carry_out;
+
+
 
 		// Put the corrected low byte back into the Destination register
 		// without touching the high byte
-		Destination_Register_Low_Byte(DDD) = (unsigned char)(corrected_byte & 0xFF);
+		Destination_Register_Low_Byte(DDD) = (corrected_byte & 0xFF);
 	}
 
+
+
+	// update the PSW 
+	update_psw((unsigned short)source_val, original_destination_val,Destination_Register(DDD),W_B,Addition);
+	// The final carry_out after the highest nibble goes to CPU carry
+	CARRY = carry_out; // setting the carry since it mmight not set it 
 #ifdef DEBUG
 	printf("Result after DADD correction: 0x%04X\n", Destination_Register(DDD));
 	printf("New Carry = %d\n", CARRY);
 #endif
-
-	// Finally, update the remaining flags in PSW (Z, N, V, etc.) 
-	// The MSP430 sets these flags based on the *binary* result or simply ensures
-	// consistency with BCD addition. Adjust as your emulator requires.
-	// Here, we pass:
-	//   source_val,
-	//   original_destination_val,
-	//   new destination (the corrected decimal result),
-	//   W_B,
-	//   and an "Addition" indicator if your code needs that.
-	update_psw((unsigned short)source_val,
-		original_destination_val,
-		Destination_Register(DDD),
-		W_B,
-		Addition);
 
 }

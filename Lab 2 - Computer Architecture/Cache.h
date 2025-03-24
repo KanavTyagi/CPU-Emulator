@@ -40,13 +40,18 @@ extern cache_line cache_mem[CACHE_SIZE];
 
 // Cache state flags (User-controlled)
 extern mapping cache_mapping_mode;  // Current mapping mode (Direct/Associative)
-extern write_policy cache_write_policy;  // Current write policy (WT/WB)
+extern write_policy cache_write_policy;  // Current write policy 
 
 // Function prototypes
-void cache_init();
+extern void cache_init();
 //void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B); 
 //void cache_set_mapping(mapping mode);
 //void cache_set_write_policy(write_policy policy);
-void cache_display(); // Debugging function
+extern void cache_display(); // Debugging function
 //void cache_flush(); // in the case of write back we would add everything to the memory when exiting.
+
+extern void Associative_hit(unsigned short hit_index);
+
+
+
 

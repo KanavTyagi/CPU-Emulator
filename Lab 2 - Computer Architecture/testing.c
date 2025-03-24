@@ -12,5 +12,7 @@ Log File to keep track of the changes made after the Lab 3 submission
 
 
 Need to do:
+ -- add the call for ither instruction in the decode case 2: add case 3 /4 
+
 
 */

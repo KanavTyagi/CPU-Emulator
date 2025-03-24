@@ -219,7 +219,9 @@ void instruction_menue(void) {
            printf("Exiting...\n");
            continue_program = FALSE;  // Exit loop
            break;
-
+        case 'm': case 'M':
+            print_menue();
+            break;
         case '1': // Read next instruction from memory
             Run_CPU();
             break;
@@ -331,6 +333,4 @@ void instruction_menue(void) {
  //       }
  //   }
 }
-
-
 

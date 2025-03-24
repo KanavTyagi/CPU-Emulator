@@ -65,7 +65,7 @@ void print_register_file(void) {
 // this would print the PSW flags 
 void print_PSW(void) {
 	printf("Carry : %d\n", CARRY);
-	printf("Zero :  %d\n", psw.Z);
+	printf("Zero :  %d\n", ZERO);
 	printf("Neagative :  %d\n", NEGATIVE);
 	printf("OverFlow :  %d\n", OverFlow);
 }
@@ -118,7 +118,7 @@ void update_psw(unsigned short src, unsigned short dst, unsigned short res,
 	}
 #ifdef DEBUGPSW
 	printf("Carry : %d\n", CARRY);
-	printf("Zero :  %d\n", psw.Z);
+	printf("Zero :  %d\n", ZERO);
 	printf("Neagative :  %d\n", NEGATIVE);
 	printf("OverFlow :  %d\n", OverFlow);
 #endif

@@ -26,11 +26,12 @@
 
 
  // uncomment the line below to enable debug mode
-//#define DEBUG
+ // #define DEBUG
 
 
  // Busy-wait for 'seconds' seconds
 void my_sleep_ms(unsigned int ms) {
+
     clock_t start = clock();
     // Calculate how many clock ticks we need to wait
     // CLOCKS_PER_SEC is often 1000 or 1000000 depending on the system.
@@ -39,6 +40,7 @@ void my_sleep_ms(unsigned int ms) {
     while ((clock() - start) < waitTicks) {
         // do nothing, just spin
     }
+
 }
 
 
@@ -68,8 +70,9 @@ void Run_CPU(void) {
            
             read_next_instruction();
             
-
-            my_sleep_ms(20);  // Delay 1 second between instructions
+#ifdef DEBUG
+            my_sleep_ms(250);  // Delay 1 second between instructions
+#endif
         }
 
     }

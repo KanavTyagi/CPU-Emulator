@@ -41,10 +41,10 @@
 #define PC Register_file.WORD[0][7] // This is the program counter that is going to be used to store the address of the next instruction
 #define SP Register_file.WORD[0][6] // This is the stack pointer that is going to be used to store the address of the top of the stack
 #define LR Register_file.WORD[0][5] // This is the link register that is going to be used to store the return address of the function
-#define CARRY psw.C // Carry Flag
-#define ZERO psw.Z // ZERO Flag
-#define OverFlow psw.V // OverFlow Flag
-#define NEGATIVE psw.N // Negative  Flag
+#define CARRY psw.bits.C
+#define ZERO psw.bits.Z
+#define OverFlow psw.bits.V
+#define NEGATIVE psw.bits.N 
 #define WORD_SIZE 2 // For eh step size of the Ld function
 #define Byte_Size 1 // For eh step size of the Ld function
 
@@ -58,14 +58,23 @@ extern unsigned carry[2][2][2];
 extern unsigned overflow[2][2][2];
 
 
-// Structure for the PSW  register 
-// needs to be Updated for A1
 typedef struct {
-	bool N; // This is the negative flag
-	bool Z; // This is the zero flag
-	bool C; // This is the carry flag
-	bool V; // This is the overflow flag
+    unsigned C : 1;  // bit 0
+    unsigned reservedBit1 : 1;  // bit 1 (rename if needed)
+    unsigned Z : 1;  // bit 2
+    unsigned N : 1;  // bit 3
+    unsigned SLP : 1;  // bit 4
+    unsigned V : 1;  // bit 5
+    unsigned currentPriority : 3;  // bits 6..8
+    unsigned FLT : 1;  // bit 9
+    unsigned reservedBits10_13 : 4;  // bits 10..13
+    unsigned previousPriority : 2;  // bits 14..15
+} BITS;
 
+
+typedef union {
+    BITS bits;
+    unsigned short raw;
 } PSW;
 
 extern PSW psw; // This is the psw that is going to be used to store the flags

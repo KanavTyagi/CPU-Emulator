@@ -11,7 +11,7 @@ void cache_init() {
 
     for (int i = 0; i < CACHE_SIZE; i++) {
         cache_mem[i].address = 0xFFFF; // Invalid default address
-        cache_mem[i].data.word = 0;     // Clear data
+        cache_mem[i].data.word = 0x1100 ;     // Clear data
         cache_mem[i].dirty = 0;         // Mark as clean
         cache_mem[i].status = 0;        // Mark as inactive (not valid)
     }
@@ -60,4 +60,12 @@ void cache_display() {
     }
 
     printf("================================================\n");
+}
+
+
+// now lets write the function that access that handles a hit
+
+void Associative_hit(unsigned short hit_index) {
+    // if it is a hit then we would change the age of the cahe line to 0
+   
 }
