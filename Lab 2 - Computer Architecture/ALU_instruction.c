@@ -140,7 +140,10 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 		
 		// we would also need to increment the extra add bit as that
 		// would be need to add 1 to make it 2's compliment 
-		source_val += 1; 
+		if (GET_BITS_9_8(Instruction_Register) == SUB) {
+			source_val += 1;
+		}
+		
 	}
 
 	// also if the function is ADDC or SUBC then we would also need to take into account the 
@@ -250,8 +253,6 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 #endif
 	
 }
-
-
 
 //  here we would now execute the bit operations
 // they have been grouped together as they need 
@@ -366,12 +367,15 @@ void handle_other_inst(void) {
 		// there could be multiple instructions here so we need to do further analysis
 		decode_single_operand();
 		break;
-	case 3:
-		printf("\n\n\n Illegal instructions not valid \n\n");
+	case 3: {
+		if ((GET_BIT(Instruction_Register, 6)) || (GET_BIT(Instruction_Register, 5))) {
+			handle_update_psw();
+		}
+		else {
+			printf("\n\n\n Illegal instructions not valid \n\n");
+		}
 		break;
-
-
-
+	}
 
 	}
 
@@ -423,6 +427,7 @@ void decode_single_operand(void) {
 
 		}
 		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+
 		break;
 	}
 

@@ -21,6 +21,7 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "Suplement.h"
+#include "end_instruction.h"
 
 
 // Turn on and off diagnostics 
@@ -146,8 +147,8 @@ void decode_instruction(void) {
             // these would be instructions from MOV --> SXT
             handle_other_inst();
             break;
-		case 4: // Not needed for A1
-            //handle_other_inst(); // Not implemented yet not for lab 3
+		case 4: // CEX
+            cex();
             break;
 
         case 6: // LD

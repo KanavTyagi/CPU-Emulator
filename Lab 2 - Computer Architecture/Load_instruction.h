@@ -60,16 +60,16 @@ extern unsigned overflow[2][2][2];
 
 typedef struct {
     unsigned C : 1;  // bit 0
-    unsigned reservedBit1 : 1;  // bit 1 (rename if needed)
-    unsigned Z : 1;  // bit 2
-    unsigned N : 1;  // bit 3
-    unsigned SLP : 1;  // bit 4
-    unsigned V : 1;  // bit 5
-    unsigned currentPriority : 3;  // bits 6..8
-    unsigned FLT : 1;  // bit 9
-    unsigned reservedBits10_13 : 4;  // bits 10..13
-    unsigned previousPriority : 2;  // bits 14..15
+    unsigned Z : 1;  // bit 1
+    unsigned N : 1;  // bit 2
+    unsigned SLP : 1;  // bit 3
+    unsigned V : 1;  // bit 4
+    unsigned currentPriority : 3;  // bits 5..7
+    unsigned FLT : 1;  // bit 8
+    unsigned reservedBits9_12 : 4;  // bits 9..12
+    unsigned previousPriority : 3;  // bits 13..15
 } BITS;
+
 
 
 typedef union {

@@ -23,6 +23,8 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "Suplement.h"
+#include "end_instruction.h"
+
 
 
  // uncomment the line below to enable debug mode
@@ -169,20 +171,21 @@ void read_next_instruction() {
     
 	// Read the instruction from memory
     fetch_instruction();
-   
+    bool Can_conti = check_condi();
 
-    // Check for end of program
-    if (Instruction_Register == FALSE) { // If the instruction read is 0x0000 then the program has ended
-		printf("End of program.\n"); // Display the end of the program
+    if (Can_conti) {
+        // Check for end of program
+        if (Instruction_Register == FALSE) { // If the instruction read is 0x0000 then the program has ended
+            printf("End of program.\n"); // Display the end of the program
 
+        }
+        else {
+            //printf("Instruction read: 0x%04X \n", Instruction_Register); // Display the instruction that is read from the memory
+            decode_instruction(); // Call the instruction that Decodes the instruction
+
+        }
     }
-    else {
-		//printf("Instruction read: 0x%04X \n", Instruction_Register); // Display the instruction that is read from the memory
 
-        decode_instruction(); // Call the instruction that Decodes the instruction
-
-
-    }
 }
 
 
