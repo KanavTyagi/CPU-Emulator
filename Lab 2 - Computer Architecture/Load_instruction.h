@@ -45,6 +45,8 @@
 #define ZERO psw.bits.Z
 #define OverFlow psw.bits.V
 #define NEGATIVE psw.bits.N 
+#define Highest_Priority 7 // This is the highest priority that can be 
+#define PSW_FLAG_MASK 0x01F // This is the mask that is going to be used to get the flags for the SETCC adn CLRCC instructions
 #define WORD_SIZE 2 // For eh step size of the Ld function
 #define Byte_Size 1 // For eh step size of the Ld function
 
@@ -52,7 +54,24 @@
 #define HIGH_BYTE_SET   0xFF  // Used in MOVLS (High byte set to 0xFF)
 
 
+// First decode filters  work on the first 3 bits of the opcode 
+#define BL_OPCODE 0x0000 // to decode the BL instructions 
+#define BRANCH_OPCODE 0x0001 // to decode the brrank instruction the firssst filter
+#define ALU_OPCODE 0x0002 // to decode the  ALU first filter 
+#define MOVE_OPCODE 0x0003 // to decode the move instruction the first filter
+#define LDR_1 0x0004 // to decode the LDR instruction the first filter
+#define LDR_2 0x0005 // to decode the LDR instruction the first filter
+#define STR_1 0x0006 // to decode the STR instruction the first filter
+#define STR_2 0x0007 // to decode the STR instruction the first filter 
 
+// for the second filter
+#define ADD_ADC_SUB_SUBC 0x0000 // to decode the ADD, ADC, SUB, SUBC instructions
+#define DADD_GATE 0x0001 // to decode the DADD, AND, XOR, comp instructions
+#define OR_BITOPERATION 0x0002  
+#define REST_ALU 0x0003 // to decode the rest of the ALU instructions
+#define CEX_OPCODE 0x0004 // to decode the CEX instructions
+#define Load_OP 0x0006 // to decode the Load instructions
+#define Store_OP 0x007 // to decode the Store instructions
 // These are the truth table to get the value for the Flags 
 extern unsigned carry[2][2][2];
 extern unsigned overflow[2][2][2];

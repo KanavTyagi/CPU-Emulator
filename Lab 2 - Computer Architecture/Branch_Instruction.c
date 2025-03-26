@@ -147,7 +147,7 @@ bool cond_BEQ_BZ(void) {
 
 bool cond_BNE_BNZ(void) {
 	// Branch if Not Zero
-	return !ZERO;
+	return (!ZERO);
 }
 
 bool cond_BC_BHS(void) {

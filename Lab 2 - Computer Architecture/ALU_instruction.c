@@ -269,8 +269,21 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 
 	case 1: // Bit test 
 		// check if the  bit is set 
-		temp = destination & (1 << source);
+
+		temp = FALSE; // clearing the temp variablee
+		temp = destination & (1 << source); 
+		temp = temp & TRUE; 
+
 		ZERO = (temp == FALSE); // this would only update the psw zero register
+#ifdef DEBUG
+
+		printf("Bit Test Instruction \n");
+		printf("Destination Register: %04X\n", destination);
+		printf("Source Register: %04X\n", source);
+		printf("Temp: %04X\n", temp);
+		printf("Zero: %d\n", ZERO);
+
+#endif
 		break;
 	case 2: // Bit Clear
 		

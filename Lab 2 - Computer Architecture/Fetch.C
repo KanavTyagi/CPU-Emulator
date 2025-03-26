@@ -39,7 +39,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 
 
     // bus would access the memory and then will be 3 Cpu clock Cylcles
-	System_Clock += 3; // Increment the system clock by 3 cycles
+	System_Clock += MEM_ACCESS_PENAL; // Increment the system clock by 3 cycles
 	// Check if we are reading or writing
 	if (R_OR_W == READING) {
 		// If we are reading, check whether it's a word or a byte
@@ -53,7 +53,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 		}
 		else if (W_O_B == BYTE) {
 			// Read a byte from memory
-			*mbr = memory.byte[mar] & 0x00FF; // Ensure only the lower byte is kept
+			*mbr = memory.byte[mar] & MASK_BYTE; // Ensure only the lower byte is kept
 #ifdef DEBUG
 			printf("Read Byte from Memory at address 0x%04X: 0x%02X\n", mar, *mbr);
 #endif
@@ -72,7 +72,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 		}
 		else if (W_O_B == BYTE) {
 			// Write a byte to memory
-			memory.byte[mar] = *mbr & 0x00FF; // Store only lower 8 bits
+			memory.byte[mar] = *mbr & MASK_BYTE; // Store only lower 8 bits
 #ifdef DEBUG
 			printf("Wrote Byte to Memory at address 0x%04X: 0x%02X\n", mar, *mbr);
 #endif
@@ -119,43 +119,44 @@ void decode_instruction(void) {
 
 	// Decoding an instruction takes 1 clock cycle
     System_Clock++; 
+
     // Get the top 3 bits of the instruction to decode the first step
 	unsigned first3 = GET_TOP3(Instruction_Register);
     
 	// Decode the instruction based on the first 3 bits
     switch (first3) {
     
-	case 0: // Branch with link instruction is the only instruction in this group
+	case BL_OPCODE: // Branch with link instruction is the only instruction in this group
         Execute_BL();
         break;
 
-	case 1: // Branch instructions other the branch with link
+	case BRANCH_OPCODE: // Branch instructions other the branch with link
         Execute_Branch();
         break;
 
-	case 2: // Arthametic and logical instructions group
+	case ALU_OPCODE: // Arthametic and logical instructions group
         switch (GET_BITS_12_10(Instruction_Register)) {
          // 0 --> 2 are all the add adn the compare instructions 
-        case 0:
-        case 1:
-        case 2:
+        case ADD_ADC_SUB_SUBC:
+        case DADD_GATE:
+        case OR_BITOPERATION:
             DISPLAY_ARTH(); 
             break;
             // case 3 adn case 4 are going to be invalid instructions
             // case 5 is illegal not to be implemented ever
-        case 3: // this would perforem the other instruction in the ALu group\\
+        case REST_ALU: // this would perforem the other instruction in the ALu group\\
             // these would be instructions from MOV --> SXT
             handle_other_inst();
             break;
-		case 4: // CEX
+		case CEX_OPCODE: // CEX
             cex();
             break;
 
-        case 6: // LD
+        case Load_OP: // LD
             //printf("Load_instruction()\n");
             Load_instruction(); // execute the load instruction
             break;
-        case 7:// ST
+        case Store_OP:// ST
             printf("Store_instruction()\n"); // execute the store instruction
             Store_instruction();
             break;
@@ -166,25 +167,30 @@ void decode_instruction(void) {
         };
         break;
 
-	case 3: // these would be the move instructions so we would disaply the instruction for now 
+	case MOVE_OPCODE: // these would be the move instructions so we would disaply the instruction for now 
         //printf("Move instruction: 0x%04X\n", Instruction_Register);
         Execute_Move();
         break;
 
-	case 4: // These both would be the LDR
-    case 5: 
+        // These both would be the LDR
+	case LDR_1: case LDR_2: 
        // printf("LDR: 0x%04X\n", Instruction_Register);
         Load_instruction();
         break;
-	case 6: // These both would be the store instructions and we would not be needed to decode in this lab
-	case 7: // so we would just display the instruction
+
+	case STR_1: // These both would be the store instructions and we would not be needed to decode in this lab
+	case STR_2: // so we would just display the instruction
         // printf("STR: 0x%04X\n", Instruction_Register);
         Store_instruction();
         break;
 	default: // If the instruction is not in the above groups then it is invalid for our use case 
-        printf("Unknown instruction.\n");
+        printf("Invalid Instruction \n");
 		printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
         break;
+        // Need to add a function here to be able 
+        // to handle illegal instruction fault
+
+
     }
 	// at this point the instruction has been executed and the system clock WOULD NEED TO be incremented
 	System_Clock++; // Increment the system clock by 1 cycle
@@ -197,8 +203,8 @@ void instruction_menue(void) {
     //getchar(); // clear the memory buffer
 
     int continue_program = TRUE;
-    int counting = 0;
-    char choice = 0;
+    int counting = Initilizer;
+    char choice = Initilizer;
     // Initialize the Control-C handler
     ctrl_c_fnd = FALSE;
     signal(SIGINT, sigint_hdlr);
@@ -216,43 +222,43 @@ void instruction_menue(void) {
         printf("User choice %c\n", choice);
 #endif
     switch (choice) {
-        case '0': // Exit program
+        case EXIT: // Exit program
            printf("Exiting...\n");
            continue_program = FALSE;  // Exit loop
            break;
-        case 'm': case 'M':
+        case MENUE: case menue:
             print_menue();
             break;
-        case '1': // Read next instruction from memory
+        case RUN: // Read next instruction from memory
             Run_CPU();
             break;
 
-   	    case '2': // Input custom instruction and decode it
+   	    case Run_Coustom: // Input custom instruction and decode it
             input_custom_instruction();
             break;
 
-   	    case '3': // Display memory contents
+   	    case Show_mem: // Display memory contents
             display_memory();
             break;
 
-   	    case '4': // Change program counter
+   	    case UPDATING_PC: // Change program counter
             change_program_counter();
             break;
-   	    case '5': // Print out the Register
+   	    case Show_Reg_File: // Print out the Register
    		    print_register_file();
    		    break;
 
-        case '6': // print out the PSW register 
+        case Show_PSW: // print out the PSW register 
             print_PSW();
             break;
 
-        case 'b': case 'B':
+        case BREAKPOINT: case BreakPoint:
             setup_breakpoint();
             break;
-		case 'r': case 'R':
+		case UPD_REGISTER: case upd_register:
 			update_register();
 			break;
-        case 'l': case 'L':
+        case load_new: case LOAD_NEW:
             printf("\n\n control here \n\n\n");
             load_xme();
             break;
@@ -265,73 +271,5 @@ void instruction_menue(void) {
     printf("Enter your choice: ");
 
     }
-
-
-
-
-
-
-
-
-    //char choice; // User choice
-    //int continue_program = TRUE;  // Control flag to make sure we can exit the loop
- //                                 // Would need to be updated in the next tasks 
-    //							  // Implement the Ctrl + C to exit the program
-
- //   while (continue_program) {
- //       if (ctrl_c_fnd) {
- //           printf("\nControl-C detected. Exiting menu...\n");
- //           continue_program = FALSE;
- //           break;
- //       }
- //       // Display Menu
- //       printf("\n===== MENU =====\n");
- //       printf("Current Program Counter : %04X\n", PC);
- //       printf("0. Exit\n");
- //       printf("1. Read next instruction\n");
- //       printf("2. Input custom instruction\n");
- //       printf("3. Display memory\n");
- //       printf("4. Change program counter\n");
- //       printf("5. Print out the Register\n");
- //       printf("6. Print the PSW register value\n");
- //       printf("Enter your choice: ");
-
- //       // Get user choice
- //       scanf(" %c", &choice);
- //       getchar(); // Clear input buffer
-    //	printf("\n");   
- //       // Handle user choice
- //       switch (choice) {
- //       case '0': // Exit program
- //           printf("Exiting...\n");
- //           continue_program = FALSE;  // Exit loop
- //           break;
-
-    //	case '1': // Read next instruction from memory
- //           read_next_instruction();
- //           break;
-
-    //	case '2': // Input custom instruction and decode it
- //           input_custom_instruction();
- //           break;
-
-    //	case '3': // Display memory contents
- //           display_memory();
- //           break;
-
-    //	case '4': // Change program counter
- //           change_program_counter();
- //           break;
-    //	case '5': // Print out the Register
-    //		print_register_file();
-    //		break;
- //       case '6':
- //           print_PSW();
- //           break;
- //       default:
- //           printf("Invalid choice. Please enter a number between 1 and 5.\n");
- //           break;
- //       }
- //   }
 }
 

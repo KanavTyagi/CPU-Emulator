@@ -1,7 +1,8 @@
 #pragma once
 
 // file for instructions for the last few instruction 
-
+#define CEX_COND(x) ((x) >> 0x0f) // This is t going to be used to get the condition for the CEX instruction
+#define SET_CLR_DECIDE_BIT 6 // This is the bit that is going to be used to decide if we need to set or clear the bits
 typedef enum {
     CEX_EQ, CEX_NE, CEX_CS, CEX_CC, CEX_MI, CEX_PL, CEX_VS,
     CEX_VC, CEX_HI, CEX_LS, CEX_GE, CEX_LT, CEX_GT, CEX_LE,

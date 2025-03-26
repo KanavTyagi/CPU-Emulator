@@ -8,8 +8,7 @@
 
 
 #define CACHE_SIZE 32  // Number of cache lines
-
-
+#define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE)  // Hash function for direct mapping
 
 
 // Cache Mapping Modes
@@ -18,21 +17,13 @@ typedef enum { DIRECT_MAPPING, ASSOCIATIVE_MAPPING } mapping;
 // Write Policies
 typedef enum { WRITE_THROUGH, WRITE_BACK } write_policy;
 
-// Union for storing data as a word or individual bytes
-typedef union {
-    unsigned short word;    // Two-byte word access
-    struct {
-        unsigned char low;  // Lower byte
-        unsigned char high; // Higher byte
-    } byte;
-} cache_data;
-
 // Cache line structure
 typedef struct {
     unsigned short address;      // Memory address (word-aligned)
-    cache_data data; // Contents (can be accessed as a word or byte)
+    unsigned char data; // Contents (can be accessed as a word or byte)
     bool dirty;        // Dirty bit (1 = modified, 0 = clean)
     bool status; // 1 - in use 0 - bot in use 
+	unsigned char age; // age of the cache line
 } cache_line;
 
 // Cache memory storage
@@ -44,13 +35,16 @@ extern write_policy cache_write_policy;  // Current write policy
 
 // Function prototypes
 extern void cache_init();
-//void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B); 
+extern void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B);
+extern unsigned short check_cache(unsigned short mar, Word_Or_Byte W_O_B);
+
 //void cache_set_mapping(mapping mode);
 //void cache_set_write_policy(write_policy policy);
 extern void cache_display(); // Debugging function
 //void cache_flush(); // in the case of write back we would add everything to the memory when exiting.
 
 extern void Associative_hit(unsigned short hit_index);
+
 
 
 

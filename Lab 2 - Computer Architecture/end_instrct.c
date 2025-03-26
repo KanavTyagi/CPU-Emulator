@@ -6,13 +6,15 @@
 #include "end_instruction.h"
 
 
+// uncomment the line below to enable debug mode
+#define DEBUG 
 
-#define DEBUG
-ExecState Curent_Exec_State = NORMAL;
-unsigned char True_Count = 0;
-unsigned char False_Count = 0;
+ExecState Curent_Exec_State = NORMAL; // set the initial state to normal
+unsigned char True_Count = Initilizer; // set the initial value to 0
+unsigned char False_Count = Initilizer; // set the initial value to 0
 
-
+// gets the needed bits from the instructio register
+// and then sets them 
 void Set_cond(void) {
 	// Ir has the insturction
 #ifdef DEBUG
@@ -22,12 +24,16 @@ void Set_cond(void) {
 	printf("\n Raw : %04X\n", psw.raw);
 	printf("\n maskeing values : %04X\n", (Instruction_Register & 0x001F));
 #endif
+	// get the bits that need to be modified from the instruction register
+	// then or with PSW to set the needed bits
+	psw.raw = (psw.raw | (Instruction_Register & PSW_FLAG_MASK));
 
-	psw.raw = (psw.raw | (Instruction_Register & 0x001F));
-	if (psw.bits.currentPriority == 7) {
+	// also check if the priority is 7
+	// if it is make sure the sleep bit is cleare. 
+	if (psw.bits.currentPriority == Highest_Priority) {
 		// cant set to sleep if priority is 7 
 		// otherwise wont wake up
-		GET_BIT(psw.raw, 3) == FALSE;
+		psw.bits.SLP = FALSE;
 		
 	}
 
@@ -40,16 +46,26 @@ void Set_cond(void) {
 
 }
 
+
+// this function gets calles when one of the PSW modification instruction is detected
+// and then it calls the needed function
 void handle_update_psw(void) {
-	printf("\n bit 6: %d", GET_BIT(Instruction_Register, 6));
-	if (GET_BIT(Instruction_Register, 6)) {
+#ifdef DEBUG
+	printf("\n bit 6: %d", GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT));
+#endif
+	// if the SET_CLR_DECIDE_BIT is not set then we call the set cond funcion
+	if (GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT)) {
 		clear_cond();
 	}
+	// if it is set then we will call the set function
 	else {
 		Set_cond();
 	}
 }
 
+
+// gets the needed bits from the instructio register
+// and then clears them 
 void clear_cond(void) {
 
 #ifdef DEBUG
@@ -58,7 +74,10 @@ void clear_cond(void) {
 	print_PSW();
 	printf("\n Raw : %4X\n", psw.raw);
 #endif
-	psw.raw = psw.raw & ~(Instruction_Register & 0x001F);
+	// get the bits that need to be modified from the instruction register
+	// and then flip them to get 0 for the bits that neeed to be cleared
+	// then and with PSW
+	psw.raw = psw.raw & ~(Instruction_Register & PSW_FLAG_MASK);
 
 #ifdef DEBUG
 	printf("\n after changing");
@@ -69,33 +88,41 @@ void clear_cond(void) {
 }
 
 
-
+// this function checks the condition code and then checks that condition
+// ans then makes us enter the rigth state
 void cex(void) {
-	unsigned char cond_code = (Instruction_Register >> 0x0F); // getting the condition code 
+	unsigned char cond_code = CEX_COND(Instruction_Register); // getting the condition code 
 	True_Count = GET_SSS(Instruction_Register); // resuing the macro for the source as both are in bit 3 - 5
 	False_Count = GET_DDD(Instruction_Register); // resuing the macro for the source as both are in bit 0 - 2
 #ifdef DEBUG
 	printf("\nCondition_code = %d \nTrue count = %d \n False Count = %d\n", cond_code, True_Count, False_Count);
 #endif
 
-	bool check_cond = check_cex_cond(cond_code);
+	bool cond_check = check_cex_cond(cond_code); // checking the condition
 
 
-	// need to execute only the false part
-	if (!check_cond) {
-		// we will enter the skip truth state 
+	// now depending on weather or not th econdition is true or false
+	// we will need to change the state of the execution
+
+	if (!cond_check) { // if the condition is false then we woudl enter the skip truth state 
+		// this will lead to the execute false state
 		Curent_Exec_State = SKIP_TRUTH;
 	}
-	else {
+	else { // if the condition is true then we would enter the execute truth state 
+		// this will lead to the skip false state
 		Curent_Exec_State = EXEC_TRUTH;
 	}
 
 }
 
+
+// this function takes in the condition code 
+// adn then check s the needed flags and then returns
+// check that weather the cndition is true or not
 bool check_cex_cond(unsigned char Code) {
 
 	switch (Code) {
-	case CEX_EQ: return (ZERO == 1);
+	case CEX_EQ: return (ZERO == 1); 
 	case CEX_NE: return (ZERO == 0);
 	case CEX_CS: return (CARRY == 1);
 	case CEX_CC: return (CARRY == 0);
@@ -118,59 +145,94 @@ bool check_cex_cond(unsigned char Code) {
 
 }
 
+
+
+// this function controls the execution state
+// normal means that either the CEX is not being used or 
+// the conditions are met and the proper code has been either executed or skipped 
 bool check_condi(void) {
 
+	// running a swith case on the states 
 	switch (Curent_Exec_State) {
+
+	// if normal then we need to execute whichever instruciton 
+	// thas has been detected
 	case NORMAL:
 #ifdef DEBUG
 		printf("Normal\n");
 #endif
 		return TRUE;
 		break;
+
+	// if in the skip truth then we need to skip the 
+	// code so we will not execute the code and will
+	// retuen false to skip it
 	case EXEC_TRUTH:
 #ifdef DEBUG
 		printf("EXEC_TRUTH\n");
 #endif
-		if (True_Count != 0) {
-			True_Count--;
-			if (True_Count == 0) {
+
+		// we will check is the TRUE count is not 0
+		// that should be the case always becaus of the way we have designes the state machine
+		if (True_Count != FALSE) {
+			True_Count--; // decrement the true count
+			if (True_Count == FALSE) {	// if it has been discremented to 0 then we need to go to the skip false state
 				Curent_Exec_State = SKIP_FALSE;
 			}
 			return TRUE;
 		}
 		break;
+
+	// if in the skip false then we need to skip the 
+	// code so we will not execute the code and will
+	// retuen false to skip it
 	case SKIP_FALSE:
 #ifdef DEBUG
 		printf("SKIP_FALSE\n");
 #endif
-		if (False_Count != 0) {
-			False_Count--;
-			if (False_Count == 0) {
-				Curent_Exec_State = NORMAL;
+
+		// we will check is the false count is not 0
+		// that should be the case always becaus of the way we have designes the state machine
+		if (False_Count != FALSE) {
+			False_Count--; // decrement the false count 
+			if (False_Count == FALSE) {// if it has been discremented to 0 then we need to go back to the normal state
+				Curent_Exec_State = NORMAL; // restoring normal state 
 			}
 			return FALSE;
 		}
 		break;
+
+
+	// if in the skip truth then we need to skip the 
+	// code so we will not execute the code and will
+	// retuen false to skip it
 	case SKIP_TRUTH:
 #ifdef DEBUG
 		printf("SKIP_TRUTH\n");
 #endif
-		if (True_Count != 0) {
-			True_Count--;
-			if (True_Count == 0) {
+		// we will check is the true count is not 0
+		// that should be the case always becaus of the way we have designes the state machine
+		if (True_Count != FALSE) {
+			True_Count--; // decrement the true count
+			if (True_Count == FALSE) { // if it has been discremented to 0 then we need to go to the EXEC_FALSE state
 				Curent_Exec_State = EXEC_FALSE;
 			}
-			return FALSE;
+			return FALSE; // returning false to skip the code
 		}
 		break;
+
+	// if in the EXEC_FALSE then we need to execute the 
+	// will retuen true
 	case EXEC_FALSE:
 #ifdef DEBUG
 		printf("EXEC_FALSE\n");
 #endif
-		if (False_Count != 0) {
-			False_Count--;
-			if (False_Count == 0) {
-				Curent_Exec_State = NORMAL;
+		// we will check is the false count is not 0
+		// that should be the case always becaus of the way we have designes the state machine
+		if (False_Count != FALSE) {
+			False_Count--; // decrement the false count
+			if (False_Count == FALSE) {
+				Curent_Exec_State = NORMAL; // if it has been discremented to 0 then we need to go back to the normal state
 			}
 			return TRUE;
 		}

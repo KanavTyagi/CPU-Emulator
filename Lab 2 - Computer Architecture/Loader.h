@@ -40,6 +40,9 @@
 #define S_INDEX 0		   // Index offset for gettting to the 1st Location in the memory
 #define WORD_SIZE 2 // Tells the size of word in Bytes i.e. 2
 
+
+#define MEM_ACCESS_PENAL 3 // The penalty for accessing the memory
+#define MASK_BYTE 0x00FF // Mask to get the lower byte
 #define NULL '\0'
 
 

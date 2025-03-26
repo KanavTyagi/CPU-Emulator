@@ -25,11 +25,39 @@
 #include "Suplement.h"
 #include "end_instruction.h"
 
+ // uncomment the line below to add a delay in the execcution 
+// #define DELAY
 
 
  // uncomment the line below to enable debug mode
  // #define DEBUG
 
+// Function to read the next instruction from memory and decode it
+// and then update the program counter accordingly
+void read_next_instruction() {
+
+    // Read the instruction from memory
+    fetch_instruction();
+
+    // flag to chck the cindition adn see if the instruction
+    // needs to be executed or not
+    bool Can_conti = check_condi();
+
+    // is the condition is true then we would execute the funntion 
+    if (Can_conti) {
+        // Check for end of program
+        if (Instruction_Register == FALSE) { // If the instruction read is 0x0000 then the program has ended
+            printf("End of program.\n"); // Display the end of the program
+
+        }
+        else {
+            //printf("Instruction read: 0x%04X \n", Instruction_Register); // Display the instruction that is read from the memory
+            decode_instruction(); // Call the instruction that Decodes the instruction
+
+        }
+    }
+
+}
 
  // Busy-wait for 'seconds' seconds
 void my_sleep_ms(unsigned int ms) {
@@ -72,7 +100,7 @@ void Run_CPU(void) {
            
             read_next_instruction();
             
-#ifdef DEBUG
+#ifdef DELAY
             my_sleep_ms(250);  // Delay 1 second between instructions
 #endif
         }
@@ -159,32 +187,6 @@ void input_custom_instruction() {
     }
     getchar(); // Clear input buffer
 
-
-}
-
-
-
-// Function to read the next instruction from memory and decode it
-// and then update the program counter accordingly
-void read_next_instruction() {
-
-    
-	// Read the instruction from memory
-    fetch_instruction();
-    bool Can_conti = check_condi();
-
-    if (Can_conti) {
-        // Check for end of program
-        if (Instruction_Register == FALSE) { // If the instruction read is 0x0000 then the program has ended
-            printf("End of program.\n"); // Display the end of the program
-
-        }
-        else {
-            //printf("Instruction read: 0x%04X \n", Instruction_Register); // Display the instruction that is read from the memory
-            decode_instruction(); // Call the instruction that Decodes the instruction
-
-        }
-    }
 
 }
 
