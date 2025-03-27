@@ -67,10 +67,11 @@ int main(int argc, char* argv[]) {
         printf("Starting Address: 0x%04X\n", starting_address);
         // Initialize the Control-C handler 
         ctrl_c_fnd = FALSE;
+        cache_init();
         signal(SIGINT, sigint_hdlr);
         instruction_menue();
-        //cache_init();
-        //cache_display();
+        
+        cache_display();
         printf("-------------------------------------------------");
         //Check_memmory();
     }

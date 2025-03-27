@@ -14,8 +14,7 @@
  * Execute_Move(): Executes move operations (MOVL, MOVLZ, MOVLS, MOVH).
  * Store_instruction(): Handles memory store operations (ST and STR instructions).
  */
- *
- */
+
  
 
 #include "Decode.h"

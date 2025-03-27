@@ -22,6 +22,8 @@
 #include "Branch_Inst.h"
 #include "Suplement.h"
 #include "end_instruction.h"
+#include "Cache.h"
+
 
 
 // Turn on and off diagnostics 
@@ -95,7 +97,8 @@ void fetch_instruction(void) {
 
     // To Read instruction from memory we would use the bus 
 	mar = PC; // Set the memory address register to the program counter
-	bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
+    cache_bus(mar, &mbr, READING, WORD);
+	//bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
     Instruction_Register = mbr; // Get the instruction that is stored in the memory buffer register
     if (PC < Max_PC) { // If the program counter is at the end of the memory then the program has ended
         PC += Prog_Step;  // Increment program counter by 2 here as this is where we would have read an instruction from the memory 
