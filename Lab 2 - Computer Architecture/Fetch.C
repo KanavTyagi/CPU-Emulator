@@ -259,7 +259,7 @@ void instruction_menue(void) {
 			update_register();
 			break;
         case load_new: case LOAD_NEW:
-            printf("\n\n control here \n\n\n");
+            
             load_xme();
             break;
         default:

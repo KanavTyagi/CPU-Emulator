@@ -8,6 +8,12 @@
 * By: Kanav Tyagi
 * Contains the main entry point to the code
 * and the various global variables would be initialized here 
+* 
+* 
+* Notes:
+* the ctrl + c hanndler has been used that was provided by the proff
+* 
+* ans the Provided PSW code was updated and used here
 */
 
 #include "Loader.h"
@@ -63,8 +69,8 @@ int main(int argc, char* argv[]) {
         ctrl_c_fnd = FALSE;
         signal(SIGINT, sigint_hdlr);
         instruction_menue();
-        cache_init();
-        cache_display();
+        //cache_init();
+        //cache_display();
         printf("-------------------------------------------------");
         //Check_memmory();
     }

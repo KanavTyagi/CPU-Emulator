@@ -8,11 +8,18 @@
  *
  * Contains functions responsible for handling user interactions related to program
  * counter manipulation and custom instruction input. 
- *
- * change_program_counter: Allows the user to update the program counter by inputting a new hexadecimal value.
- * input_custom_instruction: Lets the user input a custom instruction in hexadecimal format and caalls the function to decode it.
- * read_next_instruction: Fetches the next instruction from memory, calls function to decodes it, and updates the program counter accordingly.
- * update PSW:  
+ * read_next_instruction(): Fetches the next instruction from memory, decodes it, and executes if conditions are met.
+ * my_sleep_ms(): Delays execution by a specified number of milliseconds
+ * Run_CPU(): Runs the program until completion, breakpoint, or Ctrl-C is detected.
+ * change_program_counter(): Prompts user for a new PC value and updates if valid.
+ * validate_PC(): Checks if a given PC value is even and valid.
+ * input_custom_instruction(): Accepts user input of a custom hex instruction and decodes it.
+ * sigint_hdlr(): Signal handler for Ctrl-C to stop CPU execution.
+ * print_menue(): Prints the user menu 
+ * setup_breakpoint(): Allows the user to set a breakpoint address.
+ * update_register(): Prompts the user to modify a specific CPU register.
+ * load_xme(): Loads a new S-Record file into memory and resets CPU state.
+ * reset_CPU(): Clears memory and resets all registers to zero (except constants).
  * 
  */
 
@@ -217,6 +224,7 @@ void print_menue() {
 	printf("B or b Set Breakpoint\n");
 	printf("R or r Update Register\n");
     printf("M or m Print Menue\n");
+	printf("L or l Load new file\n");
     printf("Enter your choice: ");
 }
 
@@ -271,16 +279,22 @@ void update_register(void) {
     getchar(); // Clear input buffer
 }
 
+
+// Loads another xme file and resets the memory adn the register. 
 void load_xme(void) {
     char filename[FILENAME_SIZE];  // Buffer to store the filename
     printf("Enter the S-Record filename: ");
     if (scanf("%255s", filename) != 1) { // Limit input to prevent buffer overflow
         printf("Failed to read the filename.\n");
+        return;
 
     }
+
+    reset_CPU();
     if (file_open(filename) == NULL) {
 
         printf("Failed to process the file: %s\n", filename);
+        return;
 
     }
     ////////////////////////////////////////
@@ -294,4 +308,18 @@ void load_xme(void) {
         signal(SIGINT, sigint_hdlr);
         instruction_menue();
     }
+}
+
+
+// if we lload a new xme then we need to clear the cpu
+void reset_CPU(void) {
+
+    // reset all the register to 0
+    for (int i = Initilizer; i < 8; i++) {
+        Register_file.WORD[REGISTER][i] = Initilizer;
+
+    }
+
+	// reset the memory so that the new file can be loaded
+    memset(&memory, Initilizer, sizeof(memory));
 }

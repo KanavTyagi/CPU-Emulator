@@ -1,30 +1,53 @@
 #pragma once
 
+/*
+ * File Name: end_instruct.h
+ * Created: 23rd March 2025
+ * By: Kanav Tyagi
+ *
+ * This header file defines macros, enums, and function  required for executing
+ * the SETCC CLRCC adn the CEX instruction.
+ * 
+ */
+
+
 // file for instructions for the last few instruction 
 #define CEX_COND(x) ((x) >> 0x0f) // This is t going to be used to get the condition for the CEX instruction
 #define SET_CLR_DECIDE_BIT 6 // This is the bit that is going to be used to decide if we need to set or clear the bits
+
+// this enum is used to check the needed condition based on the condition code 
 typedef enum {
     CEX_EQ, CEX_NE, CEX_CS, CEX_CC, CEX_MI, CEX_PL, CEX_VS,
     CEX_VC, CEX_HI, CEX_LS, CEX_GE, CEX_LT, CEX_GT, CEX_LE,
     CEX_TR, CEX_FL
 }CEX_Cond;
 
+
+// this is the enum that is going to be used to chech the state
 typedef enum {
-    NORMAL,
-    EXEC_TRUTH,
-    SKIP_TRUTH,
-    EXEC_FALSE,
-    SKIP_FALSE
+    NORMAL, // execute regardless
+    EXEC_TRUTH, // execute till true count is not 0
+    SKIP_TRUTH, // skip till true count is not 0
+    EXEC_FALSE, // execute till false count is not 0
+    SKIP_FALSE // skip till false count is not 0
 } ExecState;
 
 
+
+// global to keep track of the current state
 extern ExecState Curent_Exec_State;
+
+// global to keep track of the True count 
 extern unsigned char True_Count;
+
+// global to keep track of the false count 
 extern unsigned char False_Count;
 
-extern void Set_cond(void);
-extern void handle_update_psw(void);
-extern void clear_cond(void);
-extern void cex(void);
-extern bool check_cex_cond(unsigned char Code);
-extern bool check_condi(void);
+extern void Set_PSW(void); // the function to execyte SETCC
+
+extern void handle_update_psw(void); // checks opcode to call the either set PSW or clear PSW
+extern void clear_PSW(void); // the function to execute CLRCC
+extern void cex(void); // handle the CEX instruction
+extern bool check_cex_cond(unsigned char Code); // checks he condtion for the given condition code and returns the result
+extern bool check_condi(void); // checks the current condition and changes the state if needed and lets the cpu know weather we need
+                               // to execute the instruction or not    

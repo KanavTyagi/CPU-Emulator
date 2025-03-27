@@ -41,10 +41,10 @@
 #define PC Register_file.WORD[0][7] // This is the program counter that is going to be used to store the address of the next instruction
 #define SP Register_file.WORD[0][6] // This is the stack pointer that is going to be used to store the address of the top of the stack
 #define LR Register_file.WORD[0][5] // This is the link register that is going to be used to store the return address of the function
-#define CARRY psw.bits.C
-#define ZERO psw.bits.Z
-#define OverFlow psw.bits.V
-#define NEGATIVE psw.bits.N 
+#define CARRY psw.bits.C // the PSW carry bit
+#define ZERO psw.bits.Z // the PSW ZERO bit
+#define OverFlow psw.bits.V // the PSW overfloe bit
+#define NEGATIVE psw.bits.N  // the PSW Negative bit
 #define Highest_Priority 7 // This is the highest priority that can be 
 #define PSW_FLAG_MASK 0x01F // This is the mask that is going to be used to get the flags for the SETCC adn CLRCC instructions
 #define WORD_SIZE 2 // For eh step size of the Ld function
@@ -72,11 +72,13 @@
 #define CEX_OPCODE 0x0004 // to decode the CEX instructions
 #define Load_OP 0x0006 // to decode the Load instructions
 #define Store_OP 0x007 // to decode the Store instructions
+
+
 // These are the truth table to get the value for the Flags 
 extern unsigned carry[2][2][2];
 extern unsigned overflow[2][2][2];
 
-
+// this is the PSW bits with the required padding to make sure it is 16 bits 
 typedef struct {
     unsigned C : 1;  // bit 0
     unsigned Z : 1;  // bit 1
@@ -90,7 +92,7 @@ typedef struct {
 } BITS;
 
 
-
+// the union is used to represent the psw so that the raw 16bit value can be read
 typedef union {
     BITS bits;
     unsigned short raw;
@@ -116,5 +118,5 @@ extern void Execute_Move(void); // This is the function that is going to be used
 extern void update_psw(unsigned short src, unsigned short dst, unsigned short res, unsigned short wb, Add_OR_Comp Add_comp); // This is the function that is going to be used to update the flags
 extern void print_PSW(void); // Would print the PSW register 
 
-
+// this would be used to execute the store adn store relative finction 
 extern void Store_instruction(void);

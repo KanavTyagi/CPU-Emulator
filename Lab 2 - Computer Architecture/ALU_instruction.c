@@ -15,6 +15,8 @@
  * execute_ADD(): Executes ADD, ADDC, SUB, SUBC instructions and updates PSW.
  * compare_instructions(): Handles CMP, XOR, AND, OR operations.
  * bit_instructions(): Executes BIT, BIC, and BIS bitwise operations.
+ * handle_other_inst(): Handles MOV, SWAP, PSW updates, and dispatches single-operand instructions.
+ * decode_single_operand(): Executes SRA, RRC, COMP, SWPB, and SXT instructions.
  *
  */
 
@@ -24,13 +26,15 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "ALU.h"
-
+#include "end_instruction.h"
 
 
 // #define DEBUGCOMP
-#define DEBUG
+// #define DEBUG
 
- // This is the array that is going to be used to store the names of the arthametic and logical instructions that are to be used in this lab
+// This is the array that is going to be used to store the names of the arthametic and
+// logical instructions. it is only used when debugging to make sure the poroper instructions 
+// are being read
 char* arthamatic[Arthanetic_Instruction_Groups][Arthametic_Instruction] = { {"ADD" , "ADDC" ,"SUB", "SUBC"},
 																			{"DADD", "CMP", "XOR", "AND"},
 																			{"OR", "BIT", "BIC", "BIS"} };
@@ -40,11 +44,6 @@ char* arthamatic[Arthanetic_Instruction_Groups][Arthametic_Instruction] = { {"AD
 // we would need to get the source and the destination from the instruction
 // and then we would need to get the R/C and W/B bits from the instruction
 // and then we would use the other parts of the opcodes to get the instruction name 
-// Instruction: ADD 
-// R / C: 1
-// W / B : 1
-// Source : 01
-// Destination : A5
 void DISPLAY_ARTH(void) {
 	// since we would need the following data for almost all of the 
 	// ALU instructions we are going to extract theem now
@@ -74,25 +73,25 @@ void DISPLAY_ARTH(void) {
 #endif 
 
 	switch (decide_bits) {
-	case 0: case 1: case 2: case 3:
+	case ADD: case SUB: case SUBC: case ADDC:
 		// ADD, ADDC, SUB, SUBC
 		// we only need to call one function for the execution of these
 		// the PSW gets updated within this function
 		execute_ADD(R_C, W_B, SSS, DDD);
 		break;
 
-	case 4:
+	case DADD:
 		execute_DADD(R_C, W_B, SSS, DDD);
 		// DADD not implementing rn
 		break;
 
-	case 5: case 6: case 7: case 8:
+	case CMP: case XOR: case AND: case OR:
 		// here we would then call the function to 
 		// perfrom the comparison functions
 		compare_instructions(R_C, W_B, SSS, DDD);
 		break;
 
-	case 9: case 10: case 11:
+	case BIT: case BIC: case BIS:
 		// BIT, BIC, BIS - Bitwise Instructions
 		bit_instructions(R_C, W_B, SSS, DDD);
 		break;
@@ -141,7 +140,7 @@ void execute_ADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigned
 		// we would also need to increment the extra add bit as that
 		// would be need to add 1 to make it 2's compliment 
 		if (GET_BITS_9_8(Instruction_Register) == SUB) {
-			source_val += 1;
+			source_val++; 
 		}
 		
 	}
@@ -204,28 +203,28 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 	// to mask the higher bits
 	if (W_B == BYTE) {
 		
-		destination = destination & 0x00FF; // masking the higher bit
-		source = source & 0x00FF; // masking the higher bits 
+		destination = destination & LOWER_BYTE_MASK; // masking the higher bit
+		source = source & LOWER_BYTE_MASK; // masking the higher bits 
 
 	}
 
 	unsigned short result = FALSE;
 	bool not_update_flag = FALSE;
 	switch (GET_BITS_11_8(Instruction_Register)) {
-	case 5:
+	case CMP:
 		// comp instruction
-		not_update_flag = 1;
+		not_update_flag = TRUE;
 		result = destination - source;
 		break;
-	case 6:
+	case XOR:
 		// xor 
 		result = destination ^ source;
 		break;
-	case 7:
+	case AND:
 		// and
 		result = destination & source;
 		break;
-	case 8:
+	case OR:
 		// or
 		result = destination | source;
 		break;
@@ -267,7 +266,7 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 	unsigned short temp = destination;
 	switch (GET_BITS_9_8(Instruction_Register)) {
 
-	case 1: // Bit test 
+	case BIT_TEST: // Bit test 
 		// check if the  bit is set 
 
 		temp = FALSE; // clearing the temp variablee
@@ -285,7 +284,7 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 
 #endif
 		break;
-	case 2: // Bit Clear
+	case BIC_TEST: // Bit Clear
 		
 		if (W_B) {
 			Destination_Register_Low_Byte(DDD) = Destination_Register_Low_Byte(DDD) & ~(1 << Source_Register(SSS, R_C)); // perform the operation
@@ -298,7 +297,7 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 		update_psw(source, temp, Destination_Register(DDD), W_B, Not_Addition);
 		break;
 
-	case 3: // Bit Set
+	case BIS_TEST: // Bit Set
 
 		if(W_B) {
 			Destination_Register_Low_Byte(DDD) = Destination_Register_Low_Byte(DDD) | (1 << Source_Register(SSS, R_C));// perform the operation
@@ -318,13 +317,12 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 
 
 // this wwill handle the instructions MOV -> CEX in generla 
-// but for A1 only need till sxt
-
+// Handles MOV, SWAP, PSW updates, and single-operand instructions
 void handle_other_inst(void) {
 
 	switch (GET_BIT_9_7(Instruction_Register)) {
 
-	case 0: // move instruction
+	case MOV: // move instruction
 	{
 		bool Wo_by = GET_BIT(Instruction_Register, 6);
 
@@ -367,21 +365,25 @@ void handle_other_inst(void) {
 		break;
 
 	}
-	case 1: // SWAP instruction
-	{
+	case Swap: // SWAP instruction
+	{	
+		// if the registers are the same that means it is a nop
+		// then we dont do anything 
+		if (DESTI(Instruction_Register) != Sourc(Instruction_Register)) {
 
-		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
-		Source_Register(Sourc(Instruction_Register), 0) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
-		Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
-
+			Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+			Source_Register(Sourc(Instruction_Register), 0) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+			Destination_Register(DESTI(Instruction_Register)) = Destination_Register(DESTI(Instruction_Register)) ^ Source_Register(Sourc(Instruction_Register), 0);
+		}
 		break;
 	}
-	case 2:
+	case Single_opand:
 		// there could be multiple instructions here so we need to do further analysis
 		decode_single_operand();
 		break;
-	case 3: {
-		if ((GET_BIT(Instruction_Register, 6)) || (GET_BIT(Instruction_Register, 5))) {
+	case PSW_UPDATE: {
+
+		if ((GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT)) || (GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT + 1))) {
 			handle_update_psw();
 		}
 		else {
@@ -395,7 +397,7 @@ void handle_other_inst(void) {
 
 }
 
-
+// Decodes and executes single-operand instructions like SRA, RRC, COMP, SWPB, SXT
 void decode_single_operand(void) {
 
 	// so the first thing we need to do is 
@@ -411,76 +413,79 @@ void decode_single_operand(void) {
 
 	switch (decide_bits) {
 
-	case 0: // SRA
-		if (!Wo_by) { // word operation
-			Destination_Register(DDD) = Destination_Register(DDD) >> 1;
+		case SRA: // SRA
+			if (!Wo_by) { // word operation
+				Destination_Register(DDD) = Destination_Register(DDD) >> 1;
+			}
+			else { // byte operation
+				Destination_Register_Low_Byte(DDD) = Destination_Register_Low_Byte(DDD) >> 1;
+			}
+			update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+
+			break;
+
+		case RRC: // RRC
+		{
+			// the carry would be the lsb of the register
+			bool old_Carry = CARRY;
+			CARRY = GET_BIT(Destination_Register(DDD), 0);
+			unsigned char carry_pos = 0;
+
+			if (!Wo_by) { // word operation
+				carry_pos = 15;
+
+				Destination_Register(DDD) = (Destination_Register(DDD) >> 1) | (old_Carry << carry_pos);
+			}
+			else { // byte operation
+				carry_pos = 7;
+				Destination_Register_Low_Byte(DDD) = (Destination_Register_Low_Byte(DDD) >> 1) | (old_Carry << carry_pos);
+
+			}
+			update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+
+			break;
 		}
-		else { // byte operation
-			Destination_Register_Low_Byte(DDD) = Destination_Register_Low_Byte(DDD) >> 1;
+
+		case COMP: // comp
+			if (!Wo_by) { // word operation
+				Destination_Register(DDD) = ~Destination_Register(DDD);
+
+			}
+			else { // byte operation
+				Destination_Register_Low_Byte(DDD) = ~Destination_Register_Low_Byte(DDD);
+			}
+			update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+			break;
+
+		case SWPB: // swpb
+			// for this we need to swap the lower and the higher bytes of the register 
+			Destination_Register(DDD) = (Destination_Register(DDD) << 8) | (Destination_Register(DDD) >> 8);
+			break;
+		case SXT: // sxt
+		{
+
+			// check the bit 7 so see if it a positive or a negative	
+			bool check_bit = GET_BIT(Destination_Register(DDD), 7);
+
+			if (check_bit) {
+				// if it is negative then we would need to extend the sign
+				// we would need to set the higher bits to 1
+				Destination_Register(DDD) = Destination_Register(DDD) | 0xFF00;
+			}
+			else {
+				// if it is positive then we would need to extend the sign
+				// we would need to set the higher bits to 0
+				Destination_Register(DDD) = Destination_Register(DDD) & 0x00FF;
+			}
+			update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
+			break;
 		}
-		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
-
-		break;
-
-	case 1: // RRC
-	{
-		// the carry would be the lsb of the register
-		bool old_Carry = CARRY;
-		CARRY = GET_BIT(Destination_Register(DDD), 0);
-		unsigned char carry_pos = 0;
-
-		if (!Wo_by) { // word operation
-			carry_pos = 15;
-
-			Destination_Register(DDD) = (Destination_Register(DDD) >> 1) | (old_Carry << carry_pos);
-		}
-		else { // byte operation
-			carry_pos = 7;
-			Destination_Register_Low_Byte(DDD) = (Destination_Register_Low_Byte(DDD) >> 1) | (old_Carry << carry_pos);
+		default:
+			printf("Invalid instruction\n");
+			break;
 
 		}
-		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
-
-		break;
-	}
-
-	case 2: // comp
-		if (!Wo_by) { // word operation
-			Destination_Register(DDD) = ~Destination_Register(DDD);
-
-		}
-		else { // byte operation
-			Destination_Register_Low_Byte(DDD) = ~Destination_Register_Low_Byte(DDD);
-		}
-		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
-		break;
-
-	case 3: // swpb
-		// for this we need to swap the lower and the higher bytes of the register 
-		Destination_Register(DDD) = (Destination_Register(DDD) << 8) | (Destination_Register(DDD) >> 8);
-		break;
-	case 4: // sxt
-	{
-
-		// check the bit 7 so see if it a positive or a negative	
-		bool check_bit = GET_BIT(Destination_Register(DDD), 7);
-
-		if (check_bit) {
-			// if it is negative then we would need to extend the sign
-			// we would need to set the higher bits to 1
-			Destination_Register(DDD) = Destination_Register(DDD) | 0xFF00;
-		}
-		else {
-			// if it is positive then we would need to extend the sign
-			// we would need to set the higher bits to 0
-			Destination_Register(DDD) = Destination_Register(DDD) & 0x00FF;
-		}
-		update_psw(0, Temp_Register, Destination_Register(DDD), Wo_by, Not_Addition);
-		break;
-	}
-	}
-
-
+		
 
 
 }
@@ -504,29 +509,29 @@ void execute_DADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigne
 #endif
 
 	// vaariable to store  final result 
-	unsigned int result = 0;
+	unsigned int result = Initilizer;
 	// do the initial binary add 
 	// do nibble by nibble decimal correction
-	unsigned int carry_out = 0;
+	unsigned int carry_out = Initilizer;
 	if (W_B == WORD){
 		unsigned short sum = destination_val + source_val + Extra_add_bit;
 		 
 		// correction for 4 nibbles 
-		result = 0;
+		result = Initilizer;
 
-		for (int nib = 0; nib < 4; nib++){
-			unsigned int nibble = ((sum >> (4 * nib)) & 0xF) + carry_out;
-			carry_out = 0;
+		for (int nib = Initilizer; nib < NIB_IN_WORD; nib++){
+			unsigned int nibble = ((sum >> (NIB_SIZE * nib)) & NIB_MASK) + carry_out;
+			carry_out = Initilizer;
 
 			// If nibble > 9  BCD correction: add 6, set carry for next nibble
 			// no need to do  the correction since it is the porgrammers responsibility to make sure
 			// these are valid BCD 
-			if (nibble > 9)	{
-				nibble += 6;
-				carry_out = 1;
+			if (nibble > BCD_LIMIT)	{
+				nibble += BCD_CORRECTION;
+				carry_out = TRUE;
 			}
 			// Place the corrected nibble back
-			result |= (nibble & 0xF) << (4 * nib);
+			result |= (nibble & NIB_MASK) << (NIB_SIZE * nib);
 		}
 
 
@@ -539,18 +544,18 @@ void execute_DADD(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, unsigne
 		unsigned short sum =Destination_Register_Low_Byte(DDD) + (source_val & 0xFF) +  Extra_add_bit;
 
 	
-		unsigned int corrected_byte = 0;
+		unsigned int corrected_byte = Initilizer;
 
 		// nibble-by-nibble correction for 2 nibbles
-		for (int nib = 0; nib < 2; nib++){
-			unsigned int nibble = ((sum >> (4 * nib)) & 0xF) + carry_out;
-			carry_out = 0;
+		for (int nib = Initilizer; nib < NIB_IN_BYTE; nib++){
+			unsigned int nibble = ((sum >> (NIB_SIZE * nib)) & NIB_MASK) + carry_out;
+			carry_out = Initilizer;
 
-			if (nibble > 9){
-				nibble += 6;
-				carry_out = 1;
+			if (nibble > BCD_LIMIT) {
+				nibble += BCD_CORRECTION;
+				carry_out = TRUE;
 			}
-			corrected_byte |= (nibble & 0xF) << (4 * nib);
+			corrected_byte |= (nibble & NIB_MASK) << (NIB_SIZE * nib);
 		}
 
 

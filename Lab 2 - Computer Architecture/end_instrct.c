@@ -1,3 +1,20 @@
+/*
+ * File Name: end_instruct.c
+ * Created: 23rd March 2025
+ * By: Kanav Tyagi
+ *
+ * Contains functions responsible for executing the last 3 instructions that is SET, CLR and CEX
+ * 
+ * 
+ *
+ * Set_cond: checks the instruction register and setts the needed bits in PSW
+ * handle_update_psw: Get control when we need to decide between the SET and the CLR instruction and calls the needed function
+ * clear_cond:  checks the instruction register and clears the needed bits in PSW
+ * cex: checks the IR and gets the true count and the false count adn thee conddition cod, depending on the condition it changes the execution mode
+ * check_cex_cond: gets the condition code adn depending on that returns the condition check
+ * check_condi : checks the current execution state adn ddepending on the true count and false
+				 count updates the state and returns weather or not the instruction needs to be executed or not 
+ */
 #include "Loader.h"
 #include "Decode.h"
 #include "Load_instruction.h"
@@ -7,7 +24,7 @@
 
 
 // uncomment the line below to enable debug mode
-#define DEBUG 
+// #define DEBUG 
 
 ExecState Curent_Exec_State = NORMAL; // set the initial state to normal
 unsigned char True_Count = Initilizer; // set the initial value to 0
@@ -15,7 +32,7 @@ unsigned char False_Count = Initilizer; // set the initial value to 0
 
 // gets the needed bits from the instructio register
 // and then sets them 
-void Set_cond(void) {
+void Set_PSW(void) {
 	// Ir has the insturction
 #ifdef DEBUG
 	printf("Seting the bits");
@@ -55,18 +72,18 @@ void handle_update_psw(void) {
 #endif
 	// if the SET_CLR_DECIDE_BIT is not set then we call the set cond funcion
 	if (GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT)) {
-		clear_cond();
+		clear_PSW();
 	}
 	// if it is set then we will call the set function
 	else {
-		Set_cond();
+		Set_PSW();
 	}
 }
 
 
 // gets the needed bits from the instructio register
 // and then clears them 
-void clear_cond(void) {
+void clear_PSW(void) {
 
 #ifdef DEBUG
 	printf("Clearing \n");

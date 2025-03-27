@@ -12,6 +12,8 @@
  * update_psw(): Updates the Program Status Word (PSW) based on operation results.
  * Load_instruction(): Handles memory load operations (LD and LDR instructions).
  * Execute_Move(): Executes move operations (MOVL, MOVLZ, MOVLS, MOVH).
+ * Store_instruction(): Handles memory store operations (ST and STR instructions).
+ */
  *
  */
  
@@ -76,6 +78,8 @@ void print_PSW(void) {
 // it wil get the value of the registers and the results it would
 // use the truth table to to update the rgisters 
 // would check which flags to uodate depeneding on the operation
+
+// this function has been provided by the professor and modified to fit my use case 
 void update_psw(unsigned short src, unsigned short dst, unsigned short res,
 	unsigned short wb, Add_OR_Comp Add_comp)
 {
@@ -308,13 +312,6 @@ void Execute_Move(void) {
 
 
 // this would be used to execcute the Store adn the store relative instruction
-
-
-
-
-
-
-
 void Store_instruction(void) {
 	// For store, the source register holds the data to be stored,
 	// and the destination register provides the memory address.
