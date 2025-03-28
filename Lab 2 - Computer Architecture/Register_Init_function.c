@@ -22,6 +22,7 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "ALU.h"
+#include "Cache.h"
 
  // Uncomment the following line to enable DEBUG mode
  // #define DEBUG
@@ -220,7 +221,9 @@ void Load_instruction(void) {
 		// if the W/B bit is set then we would have to load a word from the memory
 		// we would have to get the word from the memory and then load it into the destination register
 		mar = Source_Register(SSS, REGISTER) + offset;
-		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+
+		cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		//bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
 
 		Destination_Register(DDD) = mbr;
 		
@@ -230,7 +233,8 @@ void Load_instruction(void) {
 		// we would have to get the byte from the memory and then load it into the destination register
 		mar = Source_Register(SSS, REGISTER) + offset;
 
-		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		//bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
 		Destination_Register_Low_Byte(DDD) = mbr;
 
 	}
@@ -376,11 +380,14 @@ void Store_instruction(void) {
 	// For a byte operation, store only the low byte.
 	if (GET_BIT(Instruction_Register, W_B_BIT) == WORD) {
 		unsigned short data = Source_Register(SRC, REGISTER);
-		bus(mar, &data, WRITING, WORD);
+
+		cache_bus(mar, &data, WRITING, WORD);
+		//bus(mar, &data, WRITING, WORD);
 	}
 	else if (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) {
 		unsigned short data = Source_Register(SRC, REGISTER) & 0x00FF;
-		bus(mar, &data, WRITING, BYTE);
+		cache_bus(mar, &data, WRITING, BYTE);
+		// bus(mar, &data, WRITING, BYTE);
 	}
 
 	// If using post-indexing (i.e. not pre-indexed and not relative addressing),

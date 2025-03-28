@@ -262,9 +262,11 @@ void instruction_menue(void) {
 			update_register();
 			break;
         case load_new: case LOAD_NEW:
-            
             load_xme();
             break;
+		case view_cache: case VIEW_CACHE:
+			cache_display();
+			break;
         default:
             printf("Invalid choice. Please enter a number between 1 and 5.\n");
             break;

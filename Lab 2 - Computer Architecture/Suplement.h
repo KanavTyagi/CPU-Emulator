@@ -34,6 +34,8 @@
 #define upd_register 'R'
 #define LOAD_NEW 'L'
 #define load_new 'l'
+#define VIEW_CACHE 'C'
+#define view_cache 'c'
 
 // for the ctrol c signal handler
 extern volatile sig_atomic_t ctrl_c_fnd;

@@ -9,7 +9,7 @@
 
 #define CACHE_SIZE 32  // Number of cache lines
 #define CACHE_SIZE_WORD 16  // Number of cache lines 
-#define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE)  // Hash function for direct mapping
+#define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE_WORD)  // Hash function for direct mapping
 
 
 // Cache Mapping Modes
@@ -34,6 +34,7 @@ extern int miss_count;  // Number of cache misses
 // Cache state flags (User-controlled)
 extern mapping cache_mapping_mode;  // Current mapping mode (Direct/Associative)
 extern write_policy cache_write_policy;  // Current write policy 
+extern int max_age; // max age of the cache line
 
 // Function prototypes
 extern void cache_init();
@@ -47,6 +48,11 @@ extern void cache_display(); // Debugging function
 
 extern void Associative_hit(unsigned short hit_index);
 
+
+// associative cache finctions 
+extern int find_lru_line(void);
+extern int find_associative_match(unsigned short aligned_addr);
+extern void update_lru(int accessed_index);
 
 
 

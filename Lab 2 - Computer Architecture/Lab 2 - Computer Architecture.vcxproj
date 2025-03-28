@@ -138,6 +138,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="ALU_instruction.c" />
+    <ClCompile Include="associative_cache.c" />
     <ClCompile Include="Branch_Instruction.c" />
     <ClCompile Include="cache.c" />
     <ClCompile Include="end_instrct.c" />

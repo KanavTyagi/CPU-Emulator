@@ -225,6 +225,7 @@ void print_menue() {
 	printf("R or r Update Register\n");
     printf("M or m Print Menue\n");
 	printf("L or l Load new file\n");
+	printf("C or c View Cache\n");
     printf("Enter your choice: ");
 }
 
