@@ -3,18 +3,22 @@
 // Cache state flags (User-controlled)
 mapping cache_mapping_mode = ASSOCIATIVE_MAPPING;  // setting the default mapping mode to be associative
 write_policy cache_write_policy = WRITE_THROUGH;  // setting the defffault to be write through
-cache_line cache_mem[CACHE_SIZE_WORD] = {0};
-int hit_count = 0;  // Number of cache hits
-extern int miss_count = 0;  // Number of cache misses
+cache_line cache_mem[CACHE_SIZE_WORD] = {Initilizer};
+int hit_count = Initilizer;  // Number of cache hits
+extern int miss_count = Initilizer;// Number of cache misses
 
+
+
+
+// Initialize the cache either at the start
+// or whwen a new xme is called
 void cache_init() {
-
-
-    for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+    for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
         cache_mem[i].address = 0xFFFF; // Invalid default address
-        cache_mem[i].data = (0x0000) ;     // Clear data
-        cache_mem[i].dirty = 0;         // Mark as clean
-        cache_mem[i].status = 0;        // Mark as inactive (not valid)
+        cache_mem[i].data = (Initilizer) ;     // Clear data
+        cache_mem[i].dirty = Initilizer;         // Mark as clean
+        cache_mem[i].status = Initilizer;   
+        cache_mem[i].age = 16; // Mark as inactive (not valid)
     }
 
 }
@@ -22,8 +26,10 @@ void cache_init() {
  
 
 
-
+// display the cache either as a byte or word
 void cache_display() {
+
+
     int display_option;
 	printf("\n HIT : %d \n MISS : %d \n", hit_count, miss_count);
     printf("\nHow would you like to view the cache?\n");
@@ -39,10 +45,10 @@ void cache_display() {
     printf("| Index |  Address  |  Data   |  Dirty   |  Active  | AGE | \n");
     printf("------------------------------------------------\n");
     unsigned short efective_size = CACHE_SIZE;
-    unsigned short step = 1;
-    if (display_option == 1) {
-        step = 2;
-    }
+    //unsigned short step = 1;
+    //if (display_option == 1) {
+    //    step = 2;
+    //}
     
     for (int i = 0; i < CACHE_SIZE_WORD; i +=1) {
         printf("|  %2d   |  0x%04X   |", i, cache_mem[i].address);
@@ -70,15 +76,19 @@ void cache_display() {
 }
 
 
+// this changes the cache config as needed
 void update_cache_config(void) {
 
     int choice;
+    // clear the bufffer 
     while ((getchar() != '\n')) {};
 
-    printf("Current Mapping: %s | Write Policy: %s\n",
+    // prin out the current config 
+    printf("Current Mapping: %s | Write Policy: %s\n", 
         cache_mapping_mode == DIRECT_MAPPING ? "Direct" : "Associative",
         cache_write_policy == WRITE_THROUGH ? "Write-Through" : "Write-Back");
 
+    // 
     printf("Change Mapping? (1 = Yes, 0 = No): ");
     if(scanf("%d", &choice) == 1 && choice == 1) {
         printf("0: Direct\n1: Associative\nNew Mapping: ");
@@ -97,8 +107,5 @@ void update_cache_config(void) {
             cache_write_policy = (write_policy)choice;
     }
 
-
 }
-
-// now lets write the function that access that handles a hit
 

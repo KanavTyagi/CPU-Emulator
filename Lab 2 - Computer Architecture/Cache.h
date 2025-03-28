@@ -6,7 +6,7 @@
 #include "Loader.h"
 
 
-
+#define INVALID -1
 #define CACHE_SIZE 32  // Number of cache lines
 #define CACHE_SIZE_WORD 16  // Number of cache lines 
 #define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE_WORD)  // Hash function for direct mapping
@@ -32,15 +32,20 @@ typedef struct {
 extern cache_line cache_mem[CACHE_SIZE_WORD];
 extern int hit_count;  // Number of cache hits
 extern int miss_count;  // Number of cache misses
+
 // Cache state flags (User-controlled)
 extern mapping cache_mapping_mode;  // Current mapping mode (Direct/Associative)
 extern write_policy cache_write_policy;  // Current write policy 
 extern int max_age; // max age of the cache line
 
 // Function prototypes
-extern void cache_init();
+extern void cache_init(); // initialize the cache 
+
+// the cache bus that the cpu checks before the primary 
 extern void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B);
-extern void cache_display(); // Debugging function
+
+// Display the cache 
+extern void cache_display(); 
 
 // associative cache finctions 
 extern int find_lru_line(void);

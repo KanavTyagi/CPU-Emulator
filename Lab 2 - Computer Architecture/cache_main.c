@@ -1,13 +1,18 @@
 #include "cache.h"
 #include "ALU.h"
 
-int max_age = CACHE_SIZE_WORD;
+
+#define DEBUGON
+ // CHECO
+ int max_age = 0;
+
+//int max_age = CACHE_SIZE_WORD;
 
 // This function will find the least recently used cache line based on the highest age value.
 // If an unused (inactive) cache line is found, it is selected immediately for replacement.
 // Returns the index of the line to be replaced.
 int find_lru_line() {
-	int lru_index = -1; // this will be the index of the line to be replaced
+	int lru_index = INVALID; // this will be the index of the line to be replaced
 
 	unsigned char min_age = CACHE_SIZE_WORD; // Start with highest possible age
 
@@ -15,10 +20,11 @@ int find_lru_line() {
 	printf("\n Searching for LRU line...\n");
 #endif
 
+	// first will look for any empty cache line 
 	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
 		if (!cache_mem[i].status) {
 #ifdef DEBUG
-			printf("Found empty cache line at index %d\n", i);
+			printf("Found empty cache line at %d\n", i);
 #endif
 			return i; // Found unused line
 		}
@@ -30,7 +36,7 @@ int find_lru_line() {
 	}
 
 #ifdef DEBUG
-	printf("Selected LRU line at index %d (age = %d)\n", lru_index, max_age);
+	printf("unsing line at index %d age = %d\n", lru_index, min_age);
 #endif
 	return lru_index;
 }
@@ -49,47 +55,92 @@ int find_associative_match(unsigned short aligned_addr) {
 	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
 		if (cache_mem[i].status && cache_mem[i].address == aligned_addr) {
 #ifdef DEBUG
-			printf(" HIT at index %d\n", i);
+			printf(" HIT at %d\n", i);
 #endif
 			return i; // Cache HIT
 		}
 	}
 
 #ifdef DEBUG
-	printf("MISS - address not found in cache\n");
+	printf("MISS\n");
 #endif
-	return -1; // MISS
+	return INVALID; // MISS
 }
 
 // This function will update LRU values such that:
 // The accessed line gets the maximum age (most recently used)
 // All other valid lines that had a higher age are decremented
+
+//void update_lru(int accessed_index) {
+//
+//	unsigned char accessed_old_age = cache_mem[accessed_index].age;
+//
+//#ifdef DEBUG
+//	printf("index: %d old age = %d\n", accessed_index, accessed_old_age);
+//#endif
+//
+//	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
+//		/*if (i == accessed_index || !cache_mem[i].status)
+//			continue;*/
+//
+//		if ((cache_mem[i].age > accessed_old_age) && (i != accessed_index) && cache_mem[i].status) {
+//			cache_mem[i].age--; // Shift other recent entries down
+//#ifdef DEBUG
+//			printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
+//#endif
+//		}
+//	}
+//
+//	// Set accessed line to highest possible value (MRU)
+//	cache_mem[accessed_index].age = max_age;
+//	// CHECO
+//	// max_age++;
+//	
+//
+//#ifdef DEBUG
+//	printf("Set accessed line %d to age = %d\n", accessed_index, max_age);
+//#endif
+//}
+
 void update_lru(int accessed_index) {
-	unsigned char accessed_old_age = cache_mem[accessed_index].age;
+	int old_age = cache_mem[accessed_index].age;
 
-#ifdef DEBUG
-	printf("\n[update_lru] Accessed line index: %d (old age = %d)\n", accessed_index, accessed_old_age);
+	if (old_age == max_age) {
+		return;  // Already MRU
+	}
+	if (old_age == 16) {
+		old_age = max_age;
+	}
+#ifdef DEBUGON
+	printf("Updating LRU: Accessed index %d (old age = %d)\n", accessed_index, old_age);
 #endif
 
-	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
-		if (i == accessed_index || !cache_mem[i].status)
-			continue;
-
-		if (cache_mem[i].age > accessed_old_age) {
-			cache_mem[i].age--; // Shift other recent entries down
-#ifdef DEBUG
-			printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
+	for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+		if (i != accessed_index && cache_mem[i].status) {
+			if (cache_mem[i].age > old_age) {
+				cache_mem[i].age--;  // Shift older entries down
+#ifdef DEBUGON
+				printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
 #endif
+			}
 		}
 	}
 
-	// Set accessed line to highest possible value (MRU)
+	// Accessed line becomes MRU ? assign highest age
+	//int max_age_now = 0;
+	//for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+	//	if (cache_mem[i].status && i != accessed_index && cache_mem[i].age > max_age_now) {
+	//		max_age_now = cache_mem[i].age;
+	//	}
+	//}
+
 	cache_mem[accessed_index].age = max_age;
 
-#ifdef DEBUG
-	printf("Set accessed line %d to age = 16\n", accessed_index);
+#ifdef DEBUGON
+	printf("Set accessed line %d to MRU age = %d\n", accessed_index, cache_mem[accessed_index].age);
 #endif
 }
+
 
 
 // This function will access the cache line 
@@ -270,10 +321,10 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 			line = &cache_mem[index];
 			*is_hit = true;
 #ifdef DEBUG
-			printf("HIT at index %d (address 0x%04X)\n", index, line->address);
+			printf("HIT at index %d address 0x%04X\n", index, line->address);
 #endif
-			// Update LRU
-			update_lru(index);
+			// CHECO
+			// update_lru(index);
 		}
 		else {
 			// Not found find the line that is 
@@ -281,7 +332,7 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 			index = find_lru_line();
 			line = &cache_mem[index];
 #ifdef DEBUG
-			printf(" MISS => new line at index %d\n", index);
+			printf(" MISS %d\n", index);
 #endif
 		}
 		return line;
@@ -308,12 +359,14 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 		// to the first element adn the line is a pointer to the nth element
 		// so the difference between the two will give us the index
 		// https://www.geeksforgeeks.org/pointer-arithmetics-in-c-with-examples/
+
 		int line_index = (int)(line - cache_mem); 
 		handle_cache_miss(line, line_index, mar, mbr, rdwr, bw);
 
 		// if Associative update LRU
 		if (cache_mapping_mode == ASSOCIATIVE_MAPPING) {
 			update_lru(line_index);
+			if (max_age < 15) { max_age++; }			
 		}
 	}
 
@@ -494,6 +547,6 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 //    }
 //
 //#ifdef DEBUG
-//    printf("[cache_bus] Completed access for address 0x%04X\n", mar);
+//    printf("Completed access for address 0x%04X\n", mar);
 //#endif
 //}
