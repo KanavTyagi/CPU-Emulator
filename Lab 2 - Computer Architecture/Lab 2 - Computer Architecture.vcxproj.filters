@@ -77,7 +77,7 @@
     <ClCompile Include="end_instrct.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="associative_cache.c">
+    <ClCompile Include="cache_main.c">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>

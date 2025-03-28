@@ -226,6 +226,7 @@ void print_menue() {
     printf("M or m Print Menue\n");
 	printf("L or l Load new file\n");
 	printf("C or c View Cache\n");
+    printf("U or u Change cache modes\n");
     printf("Enter your choice: ");
 }
 

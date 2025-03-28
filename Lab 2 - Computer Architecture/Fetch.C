@@ -217,9 +217,10 @@ void instruction_menue(void) {
     while (continue_program) {
         ctrl_c_fnd = FALSE;
         // Get user choice
+        char check = 0;
         scanf("%c", &choice);
-
-        getchar(); // Clear input buffer
+       
+      // Clear input buffer
 
 #ifdef DEBUG
         printf("User choice %c\n", choice);
@@ -267,13 +268,18 @@ void instruction_menue(void) {
 		case view_cache: case VIEW_CACHE:
 			cache_display();
 			break;
+		case UPDATE_CACHE: case update_cache:
+            update_cache_config();
+            break;
         default:
             printf("Invalid choice. Please enter a number between 1 and 5.\n");
             break;
     }
 	printf("System  Cycles: %d CPU cycles\n", System_Clock);
+    printf("HIT Ratio : %f\n", HIT_RATIO);
 	printf("Enter M or m to display the menue\n");
     printf("Enter your choice: ");
+    while ((check = getchar()) != '\n') {};
 
     }
 }

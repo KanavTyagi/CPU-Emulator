@@ -10,7 +10,7 @@
 #define CACHE_SIZE 32  // Number of cache lines
 #define CACHE_SIZE_WORD 16  // Number of cache lines 
 #define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE_WORD)  // Hash function for direct mapping
-
+#define HIT_RATIO ((float)hit_count / (1.0 * (hit_count + miss_count)))  // Cache hit ratio
 
 // Cache Mapping Modes
 typedef enum { DIRECT_MAPPING, ASSOCIATIVE_MAPPING } mapping;
@@ -39,20 +39,24 @@ extern int max_age; // max age of the cache line
 // Function prototypes
 extern void cache_init();
 extern void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B);
-//extern unsigned short check_cache(unsigned short mar, Word_Or_Byte W_O_B);
-
-//void cache_set_mapping(mapping mode);
-//void cache_set_write_policy(write_policy policy);
 extern void cache_display(); // Debugging function
-//void cache_flush(); // in the case of write back we would add everything to the memory when exiting.
-
-extern void Associative_hit(unsigned short hit_index);
-
 
 // associative cache finctions 
 extern int find_lru_line(void);
 extern int find_associative_match(unsigned short aligned_addr);
 extern void update_lru(int accessed_index);
+extern void update_cache_config(void);
+extern void access_cache_line_data(cache_line* line, unsigned short mar, unsigned short* mbr,
+                                    Read_Or_Write rdwr, Word_Or_Byte bw);
+
+extern void handle_cache_hit(cache_line* line, unsigned short mar, unsigned short* mbr, 
+                                    Read_Or_Write rdwr, Word_Or_Byte bw);
+
+extern void handle_cache_miss(cache_line* line, int line_index, unsigned short mar,
+                                unsigned short* mbr, Read_Or_Write rdwr,Word_Or_Byte bw);
+
+extern void maybe_write_back(cache_line* line); 
+extern cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit);
 
 
 
