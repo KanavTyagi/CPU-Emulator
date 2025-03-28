@@ -39,6 +39,7 @@ typedef enum {
 #define PSW_UPDATE 0x03 // for decoding that the PSW update instruction has been detected
 
 #define LOWER_BYTE_MASK 0x00FF // to mask off the lower bute 
+#define UPPER_BYTE_MASK 0xFF00 // to mask off the upper byte
 
 #define SRA 0x00 // Identifying bits for the SRA instruction
 #define RRC 0x01 // Identifying bits for the RRC instruction

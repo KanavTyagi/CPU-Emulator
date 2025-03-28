@@ -1,6 +1,5 @@
 #include "cache.h"
-
-
+#include "ALU.h"
 
 int max_age = CACHE_SIZE_WORD;
 
@@ -47,7 +46,7 @@ int find_associative_match(unsigned short aligned_addr) {
 	printf("\nSearching for address: 0x%04X\n", aligned_addr);
 #endif
 
-	for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
 		if (cache_mem[i].status && cache_mem[i].address == aligned_addr) {
 #ifdef DEBUG
 			printf(" HIT at index %d\n", i);
@@ -63,8 +62,8 @@ int find_associative_match(unsigned short aligned_addr) {
 }
 
 // This function will update LRU values such that:
-// - The accessed line gets the maximum age (most recently used)
-// - All other valid lines that had a higher age are decremented
+// The accessed line gets the maximum age (most recently used)
+// All other valid lines that had a higher age are decremented
 void update_lru(int accessed_index) {
 	unsigned char accessed_old_age = cache_mem[accessed_index].age;
 
@@ -72,14 +71,14 @@ void update_lru(int accessed_index) {
 	printf("\n[update_lru] Accessed line index: %d (old age = %d)\n", accessed_index, accessed_old_age);
 #endif
 
-	for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
 		if (i == accessed_index || !cache_mem[i].status)
 			continue;
 
 		if (cache_mem[i].age > accessed_old_age) {
 			cache_mem[i].age--; // Shift other recent entries down
 #ifdef DEBUG
-			printf("[update_lru] Decremented age of line %d to %d\n", i, cache_mem[i].age);
+			printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
 #endif
 		}
 	}
@@ -88,11 +87,13 @@ void update_lru(int accessed_index) {
 	cache_mem[accessed_index].age = max_age;
 
 #ifdef DEBUG
-	printf("[update_lru] Set accessed line %d to age = 255 (most recent)\n", accessed_index);
+	printf("Set accessed line %d to age = 16\n", accessed_index);
 #endif
 }
 
 
+// This function will access the cache line 
+// data based on the read/write operation
 void access_cache_line_data(cache_line* line,unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr,Word_Or_Byte bw)
 {
 	// READ from cache line
@@ -107,11 +108,11 @@ void access_cache_line_data(cache_line* line,unsigned short mar, unsigned short*
 		else {
 			// byte operation
 			// Byte access: check LSB of mar for high/low byte
-			if ((mar & 0x1) == 0)
-				*mbr = line->data & 0x00FF;      // Low byte
+			if ((mar & 0x1) == FALSE)
+				*mbr = line->data & LOWER_BYTE_MASK;      // Low byte
 			else
-				*mbr = (line->data >> 8) & 0x00FF; // High byte
-		}
+				*mbr = (line->data >> Byte_Size) & LOWER_BYTE_MASK; // High byte
+			}
 	}
 	// WRITE to cache line
 	else {
@@ -121,13 +122,13 @@ void access_cache_line_data(cache_line* line,unsigned short mar, unsigned short*
 		}
 		else {
 			// Byte write (preserve the other byte)
-			if ((mar & 0x1) == 0) {
+			if ((mar & 0x1) == FALSE) {
 				// Overwrite low byte only
-				line->data = (line->data & 0xFF00) | (*mbr & 0x00FF);
+				line->data = (line->data & UPPER_BYTE_MASK) | (*mbr & LOWER_BYTE_MASK);
 			}
 			else {
 				// Overwrite high byte only
-				line->data = (line->data & 0x00FF) | ((*mbr & 0x00FF) << 8);
+				line->data = (line->data & LOWER_BYTE_MASK) | ((*mbr & LOWER_BYTE_MASK) << Byte_Size);
 			}
 		}
 	}
@@ -135,7 +136,9 @@ void access_cache_line_data(cache_line* line,unsigned short mar, unsigned short*
 
 
 
-
+// This function will handle a cache hit
+// the age incremented is performed in the associative cache specific functions
+// this will be the same for both the direct and associative cache
 void handle_cache_hit(cache_line* line, unsigned short mar, unsigned short* mbr,
 					Read_Or_Write rdwr, Word_Or_Byte bw)
 {
@@ -144,10 +147,10 @@ void handle_cache_hit(cache_line* line, unsigned short mar, unsigned short* mbr,
 	printf("CACHE HIT\n");
 #endif
 
-	// Access the cache line data (read or write)
+	// Access the cache line data read or write
 	access_cache_line_data(line, mar, mbr, rdwr, bw);
 
-	// If writing, handle policy
+	// If writing
 	if (rdwr == WRITING) {
 		// if the write policy is write back then mark the line as dirty
 		if (cache_write_policy == WRITE_BACK) {
@@ -161,34 +164,46 @@ void handle_cache_hit(cache_line* line, unsigned short mar, unsigned short* mbr,
 	}
 }
 
+
+// if we have implemented the write back policy then
+// if we evict an line with the dirty bit then will neeed to write it to the memoy
+// before we evict it and replace it 
 void maybe_write_back(cache_line* line)
-{
+{	
+	// check if line active adn dirty and the write policy is write back
 	if (line->status && line->dirty && (cache_write_policy == WRITE_BACK)) {
 #ifdef DEBUG
-		printf("[cache_bus] Evicting dirty line at address 0x%04X (writing back)\n", line->address);
+		printf("Evicting dirty line at address 0x%04X (writing back)\n", line->address);
 #endif
+		// write the data back to the memory
 		unsigned short writeback_data = line->data;
 		bus(line->address, &writeback_data, WRITING, WORD);
+		// clear the dirty bit
 		line->dirty = FALSE;
 	}
 }
 
+
+
+// This function will handle a cache miss
+// the age incremented is performed in the associative cache specific functions
+// this will be the same for both the direct and associative cache
 void handle_cache_miss(cache_line* line, int line_index, unsigned short mar, 
 					unsigned short* mbr, Read_Or_Write rdwr, Word_Or_Byte bw)
 {
 	miss_count++;
 #ifdef DEBUG
-	printf("[cache_bus] Processing CACHE MISS\n");
+	printf("CACHE MISS\n");
 #endif
 
-	// Possibly write back victim line if dirty
+	// check is we need to write back cache line if dirty
 	maybe_write_back(line);
 
-	// Align address to word boundary
-	unsigned short aligned_addr = mar & 0xFFFE;
+	// Align address as we have a word addressable memory for cache 
+	unsigned short aligned_addr = mar & ADDR_ALIGN_MASK;
 
 	// Fetch from memory (always fetch a word)
-	unsigned short mem_data = 0;
+	unsigned short mem_data = Initilizer;
 	bus(aligned_addr, &mem_data, READING, WORD);
 
 	// Fill the cache line
@@ -198,7 +213,7 @@ void handle_cache_miss(cache_line* line, int line_index, unsigned short mar,
 	line->dirty = FALSE;
 
 #ifdef DEBUG
-	printf("[cache_bus] Loaded new data: 0x%04X into cache line %d\n", mem_data, line_index);
+	printf("Loaded new data: 0x%04X into cache line %d\n", mem_data, line_index);
 #endif
 
 	// Now do the actual read or write
@@ -214,88 +229,96 @@ void handle_cache_miss(cache_line* line, int line_index, unsigned short mar,
 	}
 }
 
+
+// this finciton will either find the line in the cache wit thee given address or it will 
+// look for an empty line depending on the mapping mode 
 cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 {
 	*is_hit = false;
 
 	// Align address
-	unsigned short aligned_addr = mar & 0xFFFE;
+	unsigned short aligned_addr = mar & ADDR_ALIGN_MASK;
 	cache_line* line = NULL;
 
-	// 1) DIRECT MAPPING
+	// DIRECT MAPPING
 	if (cache_mapping_mode == DIRECT_MAPPING) {
-		int index = HASH_FUNCTION(mar);
-		line = &cache_mem[index];
+		int index = HASH_FUNCTION(mar); // get the posible index
+		line = &cache_mem[index]; // save the cache line
 
 		// Check if valid and same address
 		if (line->status && (line->address == aligned_addr)) {
 			*is_hit = true;
 #ifdef DEBUG
-			printf("[cache_bus][Direct] HIT at index %d (address 0x%04X)\n", index, line->address);
+			printf("HIT at index %d (address 0x%04X)\n", index, line->address);
 #endif
 		}
 		else {
 #ifdef DEBUG
-			printf("[cache_bus][Direct] MISS at index %d\n", index);
+			printf("MISS at index %d\n", index);
 #endif
 		}
 		return line;
 	}
 
-	// 2) ASSOCIATIVE MAPPING
+	// ASSOCIATIVE MAPPING
 	else {
-		int index = find_associative_match(aligned_addr);
+		int index = find_associative_match(aligned_addr); // find if the address in cache
+		 
+		// if mattch found then return the line
 		if (index != -1) {
 			// Found a matching line
 			line = &cache_mem[index];
 			*is_hit = true;
 #ifdef DEBUG
-			printf("[cache_bus][Assoc] HIT at index %d (address 0x%04X)\n", index, line->address);
+			printf("HIT at index %d (address 0x%04X)\n", index, line->address);
 #endif
 			// Update LRU
 			update_lru(index);
 		}
 		else {
-			// Not found => MISS, choose victim via LRU
+			// Not found find the line that is 
+			// either empty or goiung to be evicted
 			index = find_lru_line();
 			line = &cache_mem[index];
 #ifdef DEBUG
-			printf("[cache_bus][Assoc] MISS => Replacing line at index %d\n", index);
+			printf(" MISS => new line at index %d\n", index);
 #endif
 		}
 		return line;
 	}
 }
 
-//
-// ??????????????????????????????????????????????????????????????????????????
-//   MAIN FUNCTION: cache_bus()
-// ??????????????????????????????????????????????????????????????????????????
-//
-
+// this is the main cache function that checks the cache depending on the mapping mode
+// and then calls the appropriate function to handle the hit or the miss
 void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word_Or_Byte bw)
 {
 	// Find or allocate the appropriate cache line
 	bool is_hit = false;
 	cache_line* line = find_or_allocate_line(mar, &is_hit);
 
-	// If it's a HIT, process it
+	// If a HIT, process it
 	if (is_hit) {
 		handle_cache_hit(line, mar, mbr, rdwr, bw);
 	}
-	// If it's a MISS, handle it
+	// If MISS, handle itaccordingly 
 	else {
-		int line_index = (int)(line - cache_mem); // pointer arithmetic => index
+
+		// get the index of the line we are using pointer arthamatic
+		// this lets us get the index as cache_mem is the araay so the pointer
+		// to the first element adn the line is a pointer to the nth element
+		// so the difference between the two will give us the index
+		// https://www.geeksforgeeks.org/pointer-arithmetics-in-c-with-examples/
+		int line_index = (int)(line - cache_mem); 
 		handle_cache_miss(line, line_index, mar, mbr, rdwr, bw);
 
-		// Associative => update LRU
+		// if Associative update LRU
 		if (cache_mapping_mode == ASSOCIATIVE_MAPPING) {
 			update_lru(line_index);
 		}
 	}
 
 #ifdef DEBUG
-	printf("[cache_bus] Completed access for address 0x%04X\n", mar);
+	printf("Completed access for address 0x%04X\n", mar);
 #endif
 }
 

@@ -11,6 +11,7 @@
 #define CACHE_SIZE_WORD 16  // Number of cache lines 
 #define HASH_FUNCTION(x) ((x >> 1) % CACHE_SIZE_WORD)  // Hash function for direct mapping
 #define HIT_RATIO ((float)hit_count / (1.0 * (hit_count + miss_count)))  // Cache hit ratio
+#define ADDR_ALIGN_MASK 0xFFFE  // Mask to align address to word boundary
 
 // Cache Mapping Modes
 typedef enum { DIRECT_MAPPING, ASSOCIATIVE_MAPPING } mapping;
