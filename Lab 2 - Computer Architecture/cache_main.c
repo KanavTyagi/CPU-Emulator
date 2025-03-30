@@ -2,9 +2,9 @@
 #include "ALU.h"
 
 
-#define DEBUGON
+//#define DEBUGON
  // CHECO
- int max_age = 0;
+ int max_age = INVALID;
 
 //int max_age = CACHE_SIZE_WORD;
 
@@ -70,37 +70,6 @@ int find_associative_match(unsigned short aligned_addr) {
 // This function will update LRU values such that:
 // The accessed line gets the maximum age (most recently used)
 // All other valid lines that had a higher age are decremented
-
-//void update_lru(int accessed_index) {
-//
-//	unsigned char accessed_old_age = cache_mem[accessed_index].age;
-//
-//#ifdef DEBUG
-//	printf("index: %d old age = %d\n", accessed_index, accessed_old_age);
-//#endif
-//
-//	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
-//		/*if (i == accessed_index || !cache_mem[i].status)
-//			continue;*/
-//
-//		if ((cache_mem[i].age > accessed_old_age) && (i != accessed_index) && cache_mem[i].status) {
-//			cache_mem[i].age--; // Shift other recent entries down
-//#ifdef DEBUG
-//			printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
-//#endif
-//		}
-//	}
-//
-//	// Set accessed line to highest possible value (MRU)
-//	cache_mem[accessed_index].age = max_age;
-//	// CHECO
-//	// max_age++;
-//	
-//
-//#ifdef DEBUG
-//	printf("Set accessed line %d to age = %d\n", accessed_index, max_age);
-//#endif
-//}
 
 void update_lru(int accessed_index) {
 	int old_age = cache_mem[accessed_index].age;
@@ -324,9 +293,14 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 			printf("HIT at index %d address 0x%04X\n", index, line->address);
 #endif
 			// CHECO
-			// update_lru(index);
+			update_lru(index);
 		}
 		else {
+			if (cache_mapping_mode == ASSOCIATIVE_MAPPING) {
+				//update_lru(line_index);
+				if (max_age < 15) { max_age++; }
+			}
+			printf("\n\n\n\n MISSS \n\n\n\n");
 			// Not found find the line that is 
 			// either empty or goiung to be evicted
 			index = find_lru_line();
@@ -334,6 +308,8 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 #ifdef DEBUG
 			printf(" MISS %d\n", index);
 #endif
+			update_lru(index);
+			
 		}
 		return line;
 	}
@@ -342,18 +318,20 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 // this is the main cache function that checks the cache depending on the mapping mode
 // and then calls the appropriate function to handle the hit or the miss
 void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word_Or_Byte bw)
-{
+{	
+	
 	// Find or allocate the appropriate cache line
 	bool is_hit = false;
 	cache_line* line = find_or_allocate_line(mar, &is_hit);
 
 	// If a HIT, process it
 	if (is_hit) {
+		printf("HIT for address 0x%04X\n", mar);
 		handle_cache_hit(line, mar, mbr, rdwr, bw);
 	}
 	// If MISS, handle itaccordingly 
 	else {
-
+		printf("MISS for address 0x%04X\n", mar);
 		// get the index of the line we are using pointer arthamatic
 		// this lets us get the index as cache_mem is the araay so the pointer
 		// to the first element adn the line is a pointer to the nth element
@@ -364,12 +342,10 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 		handle_cache_miss(line, line_index, mar, mbr, rdwr, bw);
 
 		// if Associative update LRU
-		if (cache_mapping_mode == ASSOCIATIVE_MAPPING) {
-			update_lru(line_index);
-			if (max_age < 15) { max_age++; }			
-		}
+		
 	}
-
+	cache_display();
+	printf("Completed access for address 0x%04X\n", mar);
 #ifdef DEBUG
 	printf("Completed access for address 0x%04X\n", mar);
 #endif
@@ -386,7 +362,36 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 
 
 
-
+//void update_lru(int accessed_index) {
+//
+//	unsigned char accessed_old_age = cache_mem[accessed_index].age;
+//
+//#ifdef DEBUG
+//	printf("index: %d old age = %d\n", accessed_index, accessed_old_age);
+//#endif
+//
+//	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
+//		/*if (i == accessed_index || !cache_mem[i].status)
+//			continue;*/
+//
+//		if ((cache_mem[i].age > accessed_old_age) && (i != accessed_index) && cache_mem[i].status) {
+//			cache_mem[i].age--; // Shift other recent entries down
+//#ifdef DEBUG
+//			printf("Decremented age of line %d to %d\n", i, cache_mem[i].age);
+//#endif
+//		}
+//	}
+//
+//	// Set accessed line to highest possible value (MRU)
+//	cache_mem[accessed_index].age = max_age;
+//	// CHECO
+//	// max_age++;
+//	
+//
+//#ifdef DEBUG
+//	printf("Set accessed line %d to age = %d\n", accessed_index, max_age);
+//#endif
+//}
 
 // working cache bus 
 
