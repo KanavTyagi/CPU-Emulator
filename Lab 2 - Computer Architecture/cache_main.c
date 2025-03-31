@@ -4,6 +4,9 @@
 
 //#define DEBUGON
  // CHECO
+
+// the age at the start is going to be set as invalud and when we start filling uo the cahce it is going to be 
+// set as 0 adn then increment accordingly
  int max_age = INVALID;
 
 //int max_age = CACHE_SIZE_WORD;
@@ -77,14 +80,14 @@ void update_lru(int accessed_index) {
 	if (old_age == max_age) {
 		return;  // Already MRU
 	}
-	if (old_age == 16) {
+	if (old_age == MAX_AGE) {
 		old_age = max_age;
 	}
 #ifdef DEBUGON
 	printf("Updating LRU: Accessed index %d (old age = %d)\n", accessed_index, old_age);
 #endif
 
-	for (int i = 0; i < CACHE_SIZE_WORD; i++) {
+	for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
 		if (i != accessed_index && cache_mem[i].status) {
 			if (cache_mem[i].age > old_age) {
 				cache_mem[i].age--;  // Shift older entries down
@@ -285,7 +288,7 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 		int index = find_associative_match(aligned_addr); // find if the address in cache
 		 
 		// if mattch found then return the line
-		if (index != -1) {
+		if (index != INVALID) {
 			// Found a matching line
 			line = &cache_mem[index];
 			*is_hit = true;
@@ -298,9 +301,9 @@ cache_line* find_or_allocate_line(unsigned short mar, bool* is_hit)
 		else {
 			if (cache_mapping_mode == ASSOCIATIVE_MAPPING) {
 				//update_lru(line_index);
-				if (max_age < 15) { max_age++; }
+				if (max_age < MAX_AGE) { max_age++; }
 			}
-			printf("\n\n\n\n MISSS \n\n\n\n");
+			//printf("\n\n\n\n MISSS \n\n\n\n");
 			// Not found find the line that is 
 			// either empty or goiung to be evicted
 			index = find_lru_line();
@@ -326,12 +329,12 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 
 	// If a HIT, process it
 	if (is_hit) {
-		printf("HIT for address 0x%04X\n", mar);
+		//printf("HIT for address 0x%04X\n", mar);
 		handle_cache_hit(line, mar, mbr, rdwr, bw);
 	}
 	// If MISS, handle itaccordingly 
 	else {
-		printf("MISS for address 0x%04X\n", mar);
+		//printf("MISS for address 0x%04X\n", mar);
 		// get the index of the line we are using pointer arthamatic
 		// this lets us get the index as cache_mem is the araay so the pointer
 		// to the first element adn the line is a pointer to the nth element
@@ -344,8 +347,7 @@ void cache_bus(unsigned short mar, unsigned short* mbr, Read_Or_Write rdwr, Word
 		// if Associative update LRU
 		
 	}
-	cache_display();
-	printf("Completed access for address 0x%04X\n", mar);
+
 #ifdef DEBUG
 	printf("Completed access for address 0x%04X\n", mar);
 #endif

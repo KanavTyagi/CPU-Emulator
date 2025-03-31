@@ -14,11 +14,11 @@ extern int miss_count = Initilizer;// Number of cache misses
 // or whwen a new xme is called
 void cache_init() {
     for (int i = Initilizer; i < CACHE_SIZE_WORD; i++) {
-        cache_mem[i].address = 0xFFFF; // Invalid default address
+        cache_mem[i].address = Initilizer; // Invalid default address
         cache_mem[i].data = (Initilizer) ;     // Clear data
         cache_mem[i].dirty = Initilizer;         // Mark as clean
-        cache_mem[i].status = Initilizer;   
-        cache_mem[i].age = 16; // Mark as inactive (not valid)
+        cache_mem[i].status = Initilizer;   // Mark as inactive (not valid)
+        cache_mem[i].age = CACHE_SIZE_WORD; // set the aage  to be an invalud number 
     }
 
 }
@@ -40,7 +40,7 @@ void cache_display() {
     scanf("%d", &display_option);
 
     printf("\n================================================\n");
-    printf("CACHE CONTENTS (%s MODE)\n", (display_option == 1) ? "WORD" : "BYTE");
+    printf("CACHE (%s MODE)\n", (display_option == 1) ? "WORD" : "BYTE");
     printf("================================================\n");
     printf("| Index |  Address  |  Data   |  Dirty   |  Active  | AGE | \n");
     printf("------------------------------------------------\n");
@@ -59,8 +59,8 @@ void cache_display() {
         else {
             // BYTE VIEW: split into two bytes
             unsigned short full_word = cache_mem[i].data;
-            unsigned char  low_byte  = (unsigned char)( full_word        & 0x00FF );
-            unsigned char  high_byte = (unsigned char)((full_word >> 8) & 0x00FF );
+            unsigned char  low_byte  = (unsigned char)( full_word        & MASK_BYTE );
+            unsigned char  high_byte = (unsigned char)((full_word >> 8) & MASK_BYTE);
             // Print them side-by-side for clarity
             printf("  LB=0x%02X HB=0x%02X |", low_byte, high_byte);
         }
@@ -90,10 +90,11 @@ void update_cache_config(void) {
 
     // 
     printf("Change Mapping? (1 = Yes, 0 = No): ");
-    if(scanf("%d", &choice) == 1 && choice == 1) {
+    if(scanf("%d", &choice) == TRUE && choice == TRUE) {
         printf("0: Direct\n1: Associative\nNew Mapping: ");
-        if (scanf("%d", &choice) == 1 && (choice == 0 || choice == 1)) {
+        if (scanf("%d", &choice) == TRUE && (choice == FALSE || choice == TRUE)) {
             cache_mapping_mode = (mapping) choice;
+            cache_init(); // reset the cache 
         }
            
     }
@@ -101,10 +102,13 @@ void update_cache_config(void) {
     while ((getchar() != '\n')) {};
     
     printf("Change Write Policy? (1 = Yes, 0 = No): ");
-    if (scanf("%d", &choice) == 1 && choice == 1) {
+    if (scanf("%d", &choice) == TRUE && choice == TRUE) {
         printf("0: Write-Through\n1: Write-Back\nNew Policy: ");
-        if (scanf("%d", &choice) == 1 && (choice == 0 || choice == 1))
+        if (scanf("%d", &choice) == TRUE && (choice == FALSE || choice == TRUE)) {
             cache_write_policy = (write_policy)choice;
+        }
+        cache_init(); // reset the cache
+
     }
 
 }
