@@ -31,10 +31,12 @@
 #include "Branch_Inst.h"
 #include "Suplement.h"
 #include "end_instruction.h"
-
+#include "exception.h"
+#include "inturupt.h"
  // uncomment the line below to add a delay in the execcution 
 // #define DELAY
 
+// #define RET_DEBUG
 
  // uncomment the line below to enable debug mode
  // #define DEBUG
@@ -43,6 +45,19 @@
 // and then update the program counter accordingly
 void read_next_instruction() {
 
+    // tail chaain ing here
+    
+
+    if (PC == 0xFFFF) {
+        PULL_CPU_STATE();
+#ifdef RET_DEBUG
+        printf("Reached the end of ISR\n");
+#endif 
+    }
+
+    else if ((PC & 0x0001) == 1) {
+        trigger_interrupt(ILLEGAL_ADDR);
+    }
     // Read the instruction from memory
     fetch_instruction();
 
@@ -60,7 +75,10 @@ void read_next_instruction() {
         else {
             //printf("Instruction read: 0x%04X \n", Instruction_Register); // Display the instruction that is read from the memory
             decode_instruction(); // Call the instruction that Decodes the instruction
-
+            check_timer();
+            check_screen();
+            check_keyboard();
+            clear_keyboard_dba_on_read();
         }
     }
 
@@ -227,6 +245,8 @@ void print_menue() {
 	printf("L or l Load new file\n");
 	printf("C or c View Cache\n");
     printf("U or u Change cache modes\n");
+    printf("d to display Device Port\n");
+    printf("v to display IVT\n");
     printf("Enter your choice: ");
 }
 
@@ -247,7 +267,7 @@ void setup_breakpoint(void) {
         printf("Invalid input, Failed Reading\n");
     }
 
-    getchar(); // Clear input buffer
+    //getchar(); // Clear input buffer
 }
 
 

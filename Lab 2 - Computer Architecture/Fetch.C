@@ -23,7 +23,9 @@
 #include "Suplement.h"
 #include "end_instruction.h"
 #include "Cache.h"
-
+#include "exception.h"
+#include "inturupt.h"
+//#define DEBUGSCR
 
 
 // Turn on and off diagnostics 
@@ -82,6 +84,21 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 		}
 	}
 
+    if (mar == SCRDR && R_OR_W == WRITING ) {
+        unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
+        write_to_screen(data);  // Pass character to output buffer
+#ifdef DEBUGSCR
+        printf("[BUS] Writing to SCRDR: '%c' (0x%02X)\n", data, data);
+#endif
+    }
+    if (R_OR_W == READING && mar == CLKCSR) {
+        // Clear DBA upon read of Timer CSR
+        MEMORY_BYTE(CLKCSR) &= ~DBA_BIT;
+
+#ifdef DEBUG
+        printf("[TIMER] CSR read — DBA bit cleared.\n");
+#endif
+    }
 	
 }
 
@@ -97,8 +114,8 @@ void fetch_instruction(void) {
 
     // To Read instruction from memory we would use the bus 
 	mar = PC; // Set the memory address register to the program counter
-    cache_bus(mar, &mbr, READING, WORD);
-	//bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
+    //cache_bus(mar, &mbr, READING, WORD);
+	bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
     Instruction_Register = mbr; // Get the instruction that is stored in the memory buffer register
     if (PC < Max_PC) { // If the program counter is at the end of the memory then the program has ended
         PC += Prog_Step;  // Increment program counter by 2 here as this is where we would have read an instruction from the memory 
@@ -160,11 +177,11 @@ void decode_instruction(void) {
             Load_instruction(); // execute the load instruction
             break;
         case Store_OP:// ST
-            printf("Store_instruction()\n"); // execute the store instruction
+           // printf("Store_instruction()\n"); // execute the store instruction
             Store_instruction();
             break;
         default:
-            printf("Invalid Instruction\n");
+            //printf("Invalid Instruction\n");
             printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
             break;
         };
@@ -189,6 +206,7 @@ void decode_instruction(void) {
 	default: // If the instruction is not in the above groups then it is invalid for our use case 
         printf("Invalid Instruction \n");
 		printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
+        trigger_interrupt(ILLEGAL_INSTR);
         break;
         // Need to add a function here to be able 
         // to handle illegal instruction fault
@@ -271,6 +289,11 @@ void instruction_menue(void) {
 		case UPDATE_CACHE: case update_cache:
             update_cache_config();
             break;
+        case DISPLAY_DEVICE:
+            print_device_ports();
+            break;
+        case IVR:
+            print_interrupt_table();
         default:
             printf("Invalid choice. Please enter a number between 1 and 5.\n");
             break;

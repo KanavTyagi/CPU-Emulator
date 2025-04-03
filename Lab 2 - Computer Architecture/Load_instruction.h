@@ -45,7 +45,11 @@
 #define ZERO psw.bits.Z // the PSW ZERO bit
 #define OverFlow psw.bits.V // the PSW overfloe bit
 #define NEGATIVE psw.bits.N  // the PSW Negative bit
+#define CUR_PRI psw.bits.currentPriority // the PSW current priority bit
+#define PREV_PRI psw.bits.previousPriority // the PSW old priority bit
 #define Highest_Priority 7 // This is the highest priority that can be 
+#define PSW_RAW psw.raw // the raw val of PSW
+#define PSW_SLEEP psw.bits.SLP
 #define PSW_FLAG_MASK 0x01F // This is the mask that is going to be used to get the flags for the SETCC adn CLRCC instructions
 #define WORD_SIZE 2 // For eh step size of the Ld function
 #define Byte_Size 1 // For eh step size of the Ld function

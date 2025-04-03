@@ -70,6 +70,8 @@ void print_PSW(void) {
 	printf("Zero :  %d\n", ZERO);
 	printf("Neagative :  %d\n", NEGATIVE);
 	printf("OverFlow :  %d\n", OverFlow);
+	printf("CURRENT PRIOTIY : %d\n", CUR_PRI);
+	printf("OLD PRIOTIY : % d\n", PREV_PRI);
 }
 
 
@@ -222,8 +224,8 @@ void Load_instruction(void) {
 		// we would have to get the word from the memory and then load it into the destination register
 		mar = Source_Register(SSS, REGISTER) + offset;
 
-		cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
-		//bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		//cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
 
 		Destination_Register(DDD) = mbr;
 		
@@ -233,8 +235,8 @@ void Load_instruction(void) {
 		// we would have to get the byte from the memory and then load it into the destination register
 		mar = Source_Register(SSS, REGISTER) + offset;
 
-		cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
-		//bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		//cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
 		Destination_Register_Low_Byte(DDD) = mbr;
 
 	}
@@ -381,13 +383,13 @@ void Store_instruction(void) {
 	if (GET_BIT(Instruction_Register, W_B_BIT) == WORD) {
 		unsigned short data = Source_Register(SRC, REGISTER);
 
-		cache_bus(mar, &data, WRITING, WORD);
-		//bus(mar, &data, WRITING, WORD);
+		//cache_bus(mar, &data, WRITING, WORD);
+		bus(mar, &data, WRITING, WORD);
 	}
 	else if (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) {
 		unsigned short data = Source_Register(SRC, REGISTER) & 0x00FF;
-		cache_bus(mar, &data, WRITING, BYTE);
-		// bus(mar, &data, WRITING, BYTE);
+		//cache_bus(mar, &data, WRITING, BYTE);
+		bus(mar, &data, WRITING, BYTE);
 	}
 
 	// If using post-indexing (i.e. not pre-indexed and not relative addressing),

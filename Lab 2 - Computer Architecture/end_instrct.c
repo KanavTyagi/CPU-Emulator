@@ -24,11 +24,14 @@
 
 
 // uncomment the line below to enable debug mode
-// #define DEBUG 
+// #define DEBUG
 
-ExecState Curent_Exec_State = NORMAL; // set the initial state to normal
-unsigned char True_Count = Initilizer; // set the initial value to 0
-unsigned char False_Count = Initilizer; // set the initial value to 0
+//ExecState Curent_Exec_State = NORMAL; // set the initial state to normal
+//unsigned char True_Count = Initilizer; // set the initial value to 0
+//unsigned char False_Count = Initilizer; // set the initial value to 0
+
+CEX_State cex_state = { .raw = 0 }; // Global state register
+
 
 // gets the needed bits from the instructio register
 // and then sets them 
@@ -256,3 +259,77 @@ bool check_condi(void) {
 		break;
 	}
 }
+
+void Set_Priority(void) {
+
+	unsigned char new_priority = Instruction_Register & 0x0007; // extract bits 0-2
+
+#ifdef DEBUG
+	printf("SETPRI instruction detected. New Priority: %d\n", new_priority);
+	printf("Current Priority: %d\n", psw.bits.currentPriority);
+#endif
+
+	// Check for priority violation
+	if (new_priority > CUR_PRI) {
+		// Invalid: trying to raise priority
+#ifdef DEBUG
+		printf("Priority fault! Attempted to raise priority.\n");
+#endif
+		// Priority fault vector = 10
+		// CHECO
+	}
+	else if (CUR_PRI > new_priority){
+		// Valid change: lower
+		PREV_PRI = CUR_PRI; // update the prev priority
+		CUR_PRI = new_priority; // update the current priority 
+#ifdef DEBUG
+		printf("Priority updated to %d\n", psw.bits.currentPriority);
+#endif
+	}
+}
+
+
+void Super_Call(void) {
+
+	unsigned char vector = Instruction_Register & 0x000F;
+
+#ifdef DEBUG
+	printf("SVC instruction detected. Vector: %d\n", vector);
+#endif
+
+	unsigned short vector_psw_addr = 0xFFC0 + (vector * 4);
+	unsigned short vector_pc_addr = 0xFFC2 + (vector * 4);
+
+	// Read PSW and PC for the ISR
+	unsigned short new_psw, new_pc;
+	bus(vector_psw_addr, &new_psw, READING, WORD);
+	bus(vector_pc_addr, &new_pc, READING, WORD);
+
+#ifdef DEBUG
+	printf("ISR PSW: %04X, ISR PC: %04X\n", new_psw, new_pc);
+#endif
+
+	unsigned char new_priority = (new_psw >> 5) & 0x7;
+	if (new_priority < CUR_PRI) {
+		// Can't trap to same or lower priority
+#ifdef DEBUG
+		printf("Priority fault: attempted to trap to lower/equal priority.\n");
+#endif
+
+		// CHECO
+		//raise_fault(10); // Priority fault
+	}
+	else {
+		// Valid trap
+		// Save current state
+		// CHECO
+
+		// Load ISR state
+		psw.raw = new_psw;
+		PC = new_pc;
+
+	}
+}
+
+
+

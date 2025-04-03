@@ -21,7 +21,10 @@
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
 #include "Suplement.h"
+#include "end_instruction.h"
 #include "Cache.h"
+#include "exception.h"
+#include "inturupt.h"
 
 union Memory memory = { Initilizer }; // Initialize the memory to 0 as there cant be an instruction 0x0000 (can be but doesnt make sense to have a bracnh with offset 0)
 bool Error_Flag = FALSE; // This flag is going to be used to check if there is an error in the file that is being processed
@@ -36,6 +39,9 @@ unsigned int System_Clock = 0;// This is the system clock that is going to be us
 
 int main(int argc, char* argv[]) {
  
+    printf(" ==================== A3 ==================\n");
+    // DELETE 
+    // CUR_PRI = 7;
     char filename[FILENAME_SIZE];  // Buffer to store the filename
 
     // Check if a filename is provided as a command-line argument
@@ -69,8 +75,11 @@ int main(int argc, char* argv[]) {
         ctrl_c_fnd = FALSE;
         cache_init();
         signal(SIGINT, sigint_hdlr);
-        instruction_menue();
         
+
+        //
+        init_devices_and_psw();
+        instruction_menue();
         cache_display();
         printf("-------------------------------------------------");
         //Check_memmory();

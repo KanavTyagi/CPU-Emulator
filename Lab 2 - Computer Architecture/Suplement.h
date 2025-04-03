@@ -38,6 +38,8 @@
 #define view_cache 'c'
 #define UPDATE_CACHE 'U'
 #define update_cache 'u'
+#define DISPLAY_DEVICE 'd'
+#define IVR 'v'
 
 // for the ctrol c signal handler
 extern volatile sig_atomic_t ctrl_c_fnd;

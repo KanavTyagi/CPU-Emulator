@@ -31,6 +31,7 @@
 
 // #define DEBUGCOMP
 // #define DEBUG
+// #define DEBUGBIT
 
 // This is the array that is going to be used to store the names of the arthametic and
 // logical instructions. it is only used when debugging to make sure the poroper instructions 
@@ -268,12 +269,24 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 
 	case BIT_TEST: // Bit test 
 		// check if the  bit is set 
-
+#ifdef DEBUGBIT
+		printf("\n\Before \n");
+		printf("destination : %04x, src : %04x, zero: %d\n ", destination, (1 << source), ZERO);
+#endif
 		temp = FALSE; // clearing the temp variablee
-		temp = destination & (1 << source); 
-		temp = temp & TRUE; 
+		temp = 0x02;
+		temp = destination & ( 1 << source); 
+#ifdef DEBUGBIT
+		printf("\n\Between \n");
+		printf("temp : %04x\n", temp);
+#endif
+		// temp = temp & 0x01; 
 
 		ZERO = (temp == FALSE); // this would only update the psw zero register
+#ifdef DEBUGBIT
+		printf("\n\After \n");
+		printf("temp : %4x, src : %d, zero: %d ", temp, source, ZERO);
+#endif
 #ifdef DEBUG
 
 		printf("Bit Test Instruction \n");
@@ -383,13 +396,27 @@ void handle_other_inst(void) {
 		break;
 	case PSW_UPDATE: {
 
-		if ((GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT)) || (GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT + 1))) {
-			handle_update_psw();
-		}
-		else {
-			printf("\n\n\n Illegal instructions not valid \n\n");
+		unsigned char bit_to_check = GET_BITS_6_4(Instruction_Register);
+		
+		switch (bit_to_check) {
+		case SETPR:
+			Set_Priority();
+			break;
+		case SVC:
+			Super_Call();
+
+			break;
+		case 2: case 3: case 4: case 5:
+			if ((GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT)) || (GET_BIT(Instruction_Register, SET_CLR_DECIDE_BIT + 1))) {
+				handle_update_psw();
+			}
+			else {
+				printf("\n\n\n Illegal instructions not valid \n\n");
+			}
+			break;
 		}
 		break;
+		
 	}
 
 	}
