@@ -53,6 +53,7 @@ void read_next_instruction() {
 #ifdef RET_DEBUG
         printf("Reached the end of ISR\n");
 #endif 
+        printf("Returning")
     }
 
     else if ((PC & 0x0001) == 1) {
@@ -78,7 +79,7 @@ void read_next_instruction() {
             check_timer();
             check_screen();
             check_keyboard();
-            clear_keyboard_dba_on_read();
+            //clear_keyboard_dba_on_read();
         }
     }
 

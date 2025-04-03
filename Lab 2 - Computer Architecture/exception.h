@@ -54,7 +54,7 @@ extern void load_device(void);
 #define SCRDR  0x0005
 
 // Keyboard memory-mapped addresses
-#define KB_INTRP 0
+#define KB_INTRP 1
 #define KBCSR 0x0002
 #define KBDR  0x0003
 

@@ -19,8 +19,11 @@
 #include "Decode.h"
 #include "Load_instruction.h"
 #include "Branch_Inst.h"
-#include "ALU.h"
+#include "Suplement.h"
 #include "end_instruction.h"
+#include "Cache.h"
+#include "exception.h"
+#include "inturupt.h"
 
 
 // uncomment the line below to enable debug mode
@@ -277,6 +280,8 @@ void Set_Priority(void) {
 #endif
 		// Priority fault vector = 10
 		// CHECO
+		trigger_interrupt(10);
+		
 	}
 	else if (CUR_PRI > new_priority){
 		// Valid change: lower
@@ -310,23 +315,18 @@ void Super_Call(void) {
 #endif
 
 	unsigned char new_priority = (new_psw >> 5) & 0x7;
-	if (new_priority < CUR_PRI) {
+	if (new_priority <= CUR_PRI) {
 		// Can't trap to same or lower priority
 #ifdef DEBUG
 		printf("Priority fault: attempted to trap to lower/equal priority.\n");
 #endif
 
 		// CHECO
-		//raise_fault(10); // Priority fault
+		trigger_interrupt(10);
 	}
 	else {
-		// Valid trap
-		// Save current state
-		// CHECO
-
-		// Load ISR state
-		psw.raw = new_psw;
-		PC = new_pc;
+	//
+		trigger_interrupt(vector);
 
 	}
 }

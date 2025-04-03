@@ -99,6 +99,14 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
         printf("[TIMER] CSR read — DBA bit cleared.\n");
 #endif
     }
+    if (R_OR_W == READING && mar == KBDR) {
+        // Clear DBA upon read of Timer CSR
+        MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
+
+#ifdef DEBUG
+        printf("[TIMER] CSR read — DBA bit cleared.\n");
+#endif
+    }
 	
 }
 

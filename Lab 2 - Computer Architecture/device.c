@@ -207,20 +207,36 @@ void write_to_screen(unsigned char ch) {
 #endif
 }
 
+
 void check_keyboard() {
     if (_kbhit()) {
-        unsigned char ch = _getch();
-        MEMORY_BYTE(KBDR) = ch;
-        MEMORY_WORD(KBCSR) |= DBA_BIT; // Set DBA
-        kb_ready_time = clock();
-        kb_ready = true;
+        char ch = _getch();
+        MEMORY_BYTE(KBDR) = (unsigned char)ch;
+        MEMORY_BYTE(KBCSR) |= DBA_BIT;  // Set DBA
+
+        // If IE is set, trigger interrupt
+        if (MEMORY_BYTE(KBCSR) & IE_BIT) {
+            trigger_interrupt(KB_INTRP);  // You’ll define this function
+        }
     }
 }
 
-void clear_keyboard_dba_on_read() {
-    if (kb_ready && clock() - kb_ready_time > 5) { // Tiny debounce
-        MEMORY_WORD(KBCSR) &= ~DBA_BIT;
-        kb_ready = false;
-    }
-}
+
+// Workning Key board
+//void check_keyboard() {
+//    if (_kbhit()) {
+//        unsigned char ch = _getch();
+//        MEMORY_BYTE(KBDR) = ch;
+//        MEMORY_WORD(KBCSR) |= DBA_BIT; // Set DBA
+//        kb_ready_time = clock();
+//        kb_ready = true;
+//    }
+//}
+//
+//void clear_keyboard_dba_on_read() {
+//    if (kb_ready && clock() - kb_ready_time > 5) { // Tiny debounce
+//        MEMORY_WORD(KBCSR) &= ~DBA_BIT;
+//        kb_ready = false;
+//    }
+//}
 
