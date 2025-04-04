@@ -280,7 +280,7 @@ void Set_Priority(void) {
 #endif
 		// Priority fault vector = 10
 		// CHECO
-		trigger_interrupt(10);
+		trigger_interrupt(Prio_Fault);
 		
 	}
 	else if (CUR_PRI > new_priority){
@@ -322,7 +322,7 @@ void Super_Call(void) {
 #endif
 
 		// CHECO
-		trigger_interrupt(10);
+		trigger_interrupt(Prio_Fault);
 	}
 	else {
 	//

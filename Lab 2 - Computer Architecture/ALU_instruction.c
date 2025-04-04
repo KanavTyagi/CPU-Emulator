@@ -1,4 +1,4 @@
-//////////////////////////// No changes from A 1 yet ///////////////////////////////////
+// new for A3 added the fault call
 
 
 /* 
@@ -27,8 +27,8 @@
 #include "Branch_Inst.h"
 #include "ALU.h"
 #include "end_instruction.h"
-
-
+#include "exception.h"
+#include "inturupt.h"
 // #define DEBUGCOMP
 // #define DEBUG
 // #define DEBUGBIT
@@ -230,6 +230,7 @@ void compare_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS,
 		result = destination | source;
 		break;
 	default:
+		trigger_interrupt(ILLEGAL_INSTR);
 		printf("\n\n\n\n can t be here you dreaming\n\n\n");
 		break;
 	}
@@ -283,10 +284,7 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 		// temp = temp & 0x01; 
 
 		ZERO = (temp == FALSE); // this would only update the psw zero register
-#ifdef DEBUGBIT
-		printf("\n\After \n");
-		printf("temp : %4x, src : %d, zero: %d ", temp, source, ZERO);
-#endif
+
 #ifdef DEBUG
 
 		printf("Bit Test Instruction \n");
@@ -322,6 +320,9 @@ void bit_instructions(Reg_or_const R_C, Word_Or_Byte W_B, unsigned char SSS, uns
 		// since the destination has been modified we would pass it as the result and the temp 
 		// that holds the original val of destinations as the destination
 		update_psw(source, temp, Destination_Register(DDD), W_B, Not_Addition);
+		break;
+	default:
+		trigger_interrupt(ILLEGAL_INSTR);
 		break;
 	}
 
@@ -414,10 +415,16 @@ void handle_other_inst(void) {
 				printf("\n\n\n Illegal instructions not valid \n\n");
 			}
 			break;
+		default:
+			trigger_interrupt(ILLEGAL_INSTR);
+			break;
 		}
 		break;
 		
 	}
+	default:
+		trigger_interrupt(ILLEGAL_INSTR);
+		break;
 
 	}
 
@@ -508,7 +515,7 @@ void decode_single_operand(void) {
 			break;
 		}
 		default:
-			printf("Invalid instruction\n");
+			trigger_interrupt(ILLEGAL_INSTR);
 			break;
 
 		}

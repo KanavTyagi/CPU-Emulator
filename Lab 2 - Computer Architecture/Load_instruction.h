@@ -41,6 +41,9 @@
 #define PC Register_file.WORD[0][7] // This is the program counter that is going to be used to store the address of the next instruction
 #define SP Register_file.WORD[0][6] // This is the stack pointer that is going to be used to store the address of the top of the stack
 #define LR Register_file.WORD[0][5] // This is the link register that is going to be used to store the return address of the function
+
+
+// psw BITS 
 #define CARRY psw.bits.C // the PSW carry bit
 #define ZERO psw.bits.Z // the PSW ZERO bit
 #define OverFlow psw.bits.V // the PSW overfloe bit
@@ -51,6 +54,10 @@
 #define PSW_RAW psw.raw // the raw val of PSW
 #define PSW_SLEEP psw.bits.SLP
 #define PSW_FLAG_MASK 0x01F // This is the mask that is going to be used to get the flags for the SETCC adn CLRCC instructions
+#define PSW_FAULT psw.bits.FLT // this is the fault bit in the PSW
+
+
+
 #define WORD_SIZE 2 // For eh step size of the Ld function
 #define Byte_Size 1 // For eh step size of the Ld function
 

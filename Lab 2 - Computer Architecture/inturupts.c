@@ -13,6 +13,12 @@
 
 void trigger_interrupt(unsigned char vector_num) {
 
+
+    if (vector_num != Double_Fault && (PSW_FAULT == 1)) {
+        //printf("\n\n Double Faulting\n");
+		trigger_interrupt(Double_Fault);
+        return;
+    }
     // save the cpu state
     PUSH_CPU_STATE();
     // Save previous priority
@@ -22,18 +28,27 @@ void trigger_interrupt(unsigned char vector_num) {
     unsigned short psw_addr = IVT_BASE + vector_num * 4;
     unsigned short pc_addr = psw_addr + 2;
 
-    PSW_RAW = MEMORY_WORD(psw_addr);      // Load handler PSW
+    // load teh new PSW
+    bus(psw_addr, &PSW_RAW, READING, WORD);
     PSW_SLEEP = 0; // Force wake
+
     PREV_PRI = prev_priority;
 
     // Load PC from vector
-    PC = MEMORY_WORD(pc_addr);
+	bus(pc_addr, &PC, READING, WORD);
+	//printf("PC : %04X\n", PC);
+    //PC = MEMORY_WORD(pc_addr);
 
     // Set LR to FFFF to detect ISR return
     LR = 0xFFFF;
 
     // Clear CEX state
     cex_state.raw = 0;
+
+    // chek and see if need to set the fault bit
+    if (vector_num >= ILLEGAL_INSTR && vector_num <= Double_Fault) {
+        PSW_FAULT = 1;
+    }
 
 #ifdef DEBUG
     printf("=== INTERRUPT TRIGGERED ===\n");

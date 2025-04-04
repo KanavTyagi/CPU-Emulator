@@ -88,7 +88,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
         unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
         write_to_screen(data);  // Pass character to output buffer
 #ifdef DEBUGSCR
-        printf("[BUS] Writing to SCRDR: '%c' (0x%02X)\n", data, data);
+        printf("Screen Writing to SCRDR: '%c' (0x%02X)\n", data, data);
 #endif
     }
     if (R_OR_W == READING && mar == CLKCSR) {
@@ -96,7 +96,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
         MEMORY_BYTE(CLKCSR) &= ~DBA_BIT;
 
 #ifdef DEBUG
-        printf("[TIMER] CSR read — DBA bit cleared.\n");
+        printf("Timer CSR read — DBA bit cleared.\n");
 #endif
     }
     if (R_OR_W == READING && mar == KBDR) {
@@ -104,7 +104,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
         MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
 
 #ifdef DEBUG
-        printf("[TIMER] CSR read — DBA bit cleared.\n");
+        printf("Keyboard CSR read — DBA bit cleared.\n");
 #endif
     }
 	
@@ -191,6 +191,7 @@ void decode_instruction(void) {
         default:
             //printf("Invalid Instruction\n");
             printf("0x%04X\n", Instruction_Register); // Display the instruction that is read from the memory
+            trigger_interrupt(ILLEGAL_INSTR);
             break;
         };
         break;

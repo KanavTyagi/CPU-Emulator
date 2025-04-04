@@ -53,7 +53,6 @@ void read_next_instruction() {
 #ifdef RET_DEBUG
         printf("Reached the end of ISR\n");
 #endif 
-        printf("Returning")
     }
 
     else if ((PC & 0x0001) == 1) {
