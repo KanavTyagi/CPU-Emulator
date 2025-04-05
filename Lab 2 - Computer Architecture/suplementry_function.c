@@ -49,6 +49,7 @@ void read_next_instruction() {
     
 
     if (PC == 0xFFFF) {
+        Pending_check();
         PULL_CPU_STATE();
 #ifdef RET_DEBUG
         printf("Reached the end of ISR\n");
@@ -78,6 +79,8 @@ void read_next_instruction() {
             check_timer();
             check_screen();
             check_keyboard();
+            check_and_trigger_top_interrupt();
+            //check_timer();
             //clear_keyboard_dba_on_read();
         }
     }
@@ -169,7 +172,7 @@ void change_program_counter() {
 // making it a seperate function as we would need to validate the program counter in the future
 // implementation of some of the function
 bool validate_PC(unsigned int new_pc) {
-
+    // CHECO
     // But we would need to check if the program counter is even or odd as the memory is word addressable
     // and the program counter should always be even
     // if it is odd than that would be an invalid input 

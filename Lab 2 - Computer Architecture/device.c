@@ -7,12 +7,13 @@
 #include "exception.h"
 #include "inturupt.h"
 
-Device devices[NUM_DEVICES] = { 0 };  // Zero-initialized
+Device devices[NUM_DEVICES] = { Initilizer };  // Zero-initialized
 
 //#define DEBUGCLK
 //#define DEBUGSCR
+//#define DEBUGCHK
 
-clock_t kb_ready_time = 0;
+clock_t kb_ready_time = Initilizer;
 bool kb_ready = false;
 
 void print_device_ports(void) {
@@ -37,140 +38,148 @@ void print_device_ports(void) {
 }
 
 // Global timer variables
-clock_t timer_next_tick = 0;
+clock_t timer_next_tick = Initilizer;
 bool timer_started = false;
 
-// This function checks the timer and updates the 
-// DBA and OF bits if needed
+// This function is used to check the timer and handle its behavior
+// It checks if the timer has expired, sets the DBA and OF flags,
+// and triggers an interrupt if IE is enabled
 void check_timer() {
-    //unsigned char* csr = &MEMORY_BYTE(CLKCSR);
 
-    // read the csr 
-	unsigned short csr = 0;
-    bus(CLKCSR, &csr, READING, BYTE);  // Read CSR register
+    // Variable to hold the Control and Status Register (CSR) value
+    unsigned short csr = Initilizer;
+	csr = MEMORY_BYTE(CLKCSR);  // Read the CLKCSR value from memory
+    //bus(CLKCSR, &csr, READING, BYTE);  // Read the CLKCSR value from memory
 
-    //unsigned char* dr = &MEMORY_BYTE(CLKDR);
-    unsigned short dr = 0;
-    bus(CLKDR, &dr, READING, BYTE);
+    // Variable to hold the Data Register (DR) value (used for interval)
+    unsigned short dr = Initilizer;
+    bus(CLKDR, &dr, READING, BYTE);  // Read the CLKDR value from memory
 
+    // If the timer is disabled , skip 
+//    if (!(csr & ENA_BIT)) {
+//#ifdef DEBUGCLK
+//        printf("Timer disabled. Skipping check.\n");
+//#endif
+//        return;
+//    }
 
-
-    // Timer disabled
-    if (!(csr & ENA_BIT)) {
-#ifdef DEBUGCLK
-        printf("[TIMER] Timer disabled. Skipping check.\n");
-#endif
-        return;
-    }
-
-    // Timer not yet started — initialize
+    // If the timer has not been started we initialize it
     if (!timer_started) {
-        unsigned char interval = dr;
-        if (interval == 0) interval = 1;  // Default to 1 (1000ms)
+        unsigned char interval = dr; // Get the interval from data register
+        if (interval == Initilizer) interval = DEFAULT_INTERVAL;  // Default to interval of 1 if DR is 0
 
-        unsigned int interval_ms = 1000 / interval;
-        timer_next_tick = clock() + (interval_ms * CLOCKS_PER_SEC) / 1000;
-        timer_started = true;
+        // Convert interval to milliseconds and set the next tick time
+        unsigned int interval_ms = MS_IN_SEC / interval;
+		// the clock() function returns the number of clock ticks since the program started
+		// The CLOCKS_PER_SEC constant is used to convert clock ticks to seconds
+        timer_next_tick = clock() + (interval_ms * CLOCKS_PER_SEC) / MS_IN_SEC;
+        timer_started = true;  // Set flag to indicate timer has been started
 
 #ifdef DEBUGCLK
-        printf("[TIMER] First tick initialized. Interval = %d ms | Next tick = %ld\n", interval_ms, timer_next_tick);
+        printf("First tick initialized. Interval = %d ms | Next tick = %ld\n", interval_ms, timer_next_tick);
 #endif
         return;
     }
 
-    // Timer running — check if interval expired
+    // Timer has already been started — check if it's time to trigger the tick
     clock_t current_time = clock();
     if (current_time >= timer_next_tick) {
 
-        // Overflow check: if DBA already set
+        // If DBA was already set and another tick occurred, overflow happened
         if (csr & DBA_BIT) {
-            csr |= OF_BIT;
-			bus(CLKCSR, &csr, WRITING, BYTE);  // Write back updated CSR
+            csr |= OF_BIT;  // Set the overflow flag
+            bus(CLKCSR, &csr, WRITING, BYTE);  // Write updated CSR to memory
+
 #ifdef DEBUGCLK
-            printf("[TIMER] Overflow occurred. OF bit set.\n");
+            printf("TIMER Overflow occurred. OF bit set.\n");
 #endif
         }
 
-        csr |= DBA_BIT;  // Set the Data Buffer Available flag
-        bus(CLKCSR, &csr, WRITING, BYTE);  // Write back updated CSR
+        // Set the DBA bit to indicate timer expired
+        csr |= DBA_BIT;
+        bus(CLKCSR, &csr, WRITING, BYTE);  // Write updated CSR to memory
 
-        // Schedule next tick
+        // Schedule the next timer tick based on the current interval
         unsigned char interval = dr;
-        if (interval == 0) interval = 1;
-        unsigned int interval_ms = 1000 / interval;
-        timer_next_tick = current_time + (interval_ms * CLOCKS_PER_SEC) / 1000;
+        if (interval == FALSE) interval = DEFAULT_INTERVAL;
+        unsigned int interval_ms = MS_IN_SEC / interval;
+        timer_next_tick = current_time + (interval_ms * CLOCKS_PER_SEC) / MS_IN_SEC;
 
 #ifdef DEBUGCLK
-        printf("[TIMER] Timer expired. DBA bit set. Current: %ld | Next tick: %ld\n", current_time, timer_next_tick);
+        printf("Timer expired. DBA bit set. Current: %ld | Next tick: %ld\n", current_time, timer_next_tick);
 #endif
 
-        // Optional interrupt triggering
+        // If interrupts are enabled, then we trigger the clock interrupt
         if (csr & IE_BIT) {
-            trigger_interrupt(CLK_INTRP);
+            //trigger_interrupt(CLK_INTRP);
+
 #ifdef DEBUGCLK
-            printf("[TIMER] Interrupt would be triggered here (not implemented).\n");
+            printf("Timer Interrupt triggered \n");
 #endif
         }
     }
 
+    // If timer hasn't expired yet, clear the DBA bit just in case
     else {
-        csr &= ~DBA_BIT;  // reset the Data Buffer Available flag
-        bus(CLKCSR, &csr, WRITING, BYTE);  // Write back updated CSR
+        //csr &= ~DBA_BIT;  // Clear the DBA bit
+        bus(CLKCSR, &csr, WRITING, BYTE);  // Write updated CSR to memory
     }
 }
 
 
 
 
-unsigned char screen_output_buffer = 0;
-clock_t screen_ready_time = 0;
+unsigned char screen_output_buffer = Initilizer;
+clock_t screen_ready_time = Initilizer;
 bool screen_busy = false;
 
+// This function checks if the screen is ready to display the character
+// It only outputs the character after a delay
 void check_screen() {
-    //unsigned char* csr = &MEMORY_BYTE(SCRCSR);
-    unsigned short csr = 0;
-    //unsigned short temp = (unsigned char)csr;
-	bus(SCRCSR,&csr, READING, BYTE);  // Read CSR register
+
+    unsigned short csr = Initilizer;  // Temporary variable to hold SCRCSR value
+
+    // Read the Screen Control and Status Register (SCRCSR)
+    bus(SCRCSR, &csr, READING, BYTE);
+
+    // If screen is not enabled, we skip the rest
     if (!(csr & ENA_BIT)) return;
 
+    // If screen is busy AND enough time has passed
     if (screen_busy && clock() >= screen_ready_time) {
-        // Output the buffered character
-        putchar(screen_output_buffer);
-        fflush(stdout);
 
-        screen_busy = false;
-        csr |= DBA_BIT;  // Screen is ready for next char
-        bus(SCRCSR,&csr, WRITING, BYTE);
+        // Output the saved character to the screen
+        putchar(screen_output_buffer);
+        fflush(stdout);  // Flush to ensure it prints right away
+
+        screen_busy = false;   // Mark screen as no longer busy
+
+        csr |= DBA_BIT;        // Set DBA to show screen is ready for next character
+        bus(SCRCSR, &csr, WRITING, BYTE);  // Write back to SCRCSR
+
 #ifdef DEBUGSCR
         printf("Char '%c' flushed. DBA set.\n", screen_output_buffer);
 #endif
 
-        // Raise interrupt if enabled
+        // If interrupt is enabled, trigger screen interrupt
         if (csr & IE_BIT) {
-            trigger_interrupt(SCR_INTRP);
+            //trigger_interrupt(SCR_INTRP);
 #ifdef DEBUGSCR
-            printf("Interrupt would be triggered here.\n");
+            printf("Interrupt triggered\n");
 #endif
- 
         }
     }
 }
 
-//void check_screen() {
-//    if (!screen_busy && clock() >= screen_ready_time) {
-//        write_to_screen(MEMORY_BYTE(SCRDR));
-//        printf("%c", MEMORY_BYTE(SCRDR));
-//        fflush(stdout);
-//        MEMORY_BYTE(SCRCSR) |= DBA_BIT;  // Set DBA
-//        screen_busy = false;
-//    }
-//}
+// this is called when the data register is written into 
 
 void write_to_screen(unsigned char ch) {
-    unsigned short csr = 0;
-    //unsigned short temp = (unsigned char)csr;
-    bus(SCRCSR, &csr, READING, BYTE);  // Read CSR register
+    unsigned short csr = Initilizer;
 
+    // Read the SCRCSR to check screen state
+    bus(SCRCSR, &csr, READING, BYTE);
+
+    // If screen is disabled ignoreing the write
     if (!(csr & ENA_BIT)) {
 #ifdef DEBUGSCR
         printf("SCREEN not enabled. Ignoring write.\n");
@@ -178,89 +187,168 @@ void write_to_screen(unsigned char ch) {
         return;
     }
 
-    // Save character and mark as busy
+    // Save the character to a buffer and mark screen as busy
     screen_output_buffer = ch;
     screen_busy = true;
 
-    // Clear DBA because we're writing
+    // Clear DBA bit because we're  processing the character
     csr &= ~DBA_BIT;
-    bus(SCRCSR, &csr, WRITING, BYTE);  // Read CSR register
-    // Start timer to emulate screen delay (~10ms)
-    screen_ready_time = clock() + (100 * CLOCKS_PER_SEC) / 1000;
+    bus(SCRCSR, &csr, WRITING, BYTE);  // Update the CSR to clear DBA
+
+    // Set when the screen will be ready (~10ms later)
+    screen_ready_time = clock() + (SCREEN_DELAY * CLOCKS_PER_SEC) / MS_IN_SEC;
 
 #ifdef DEBUGSCR
-    printf("Char '%c' (0x%02X) written. Screen busy. DBA cleared. Ready at: %ld\n", ch, ch, screen_ready_time);
+    printf("Char '%c' written. Screen busy \n", ch);
 #endif
 }
 
 
+// Assume the ena is set
+
+// This function checks if a key has been pressed on the keyboard
+// If a key is pressed, it stores the character, sets the DBA bit,
+// and triggers an interrupt if enabled
 void check_keyboard() {
+
+    // Check if a key was pressed using standard C function (_kbhit())
     if (_kbhit()) {
+
+        // Get the character using _getch()
         char ch = _getch();
+
+        // Create a variable to store the control/status register value
         unsigned short upd_reg = 0;
-		bus(KBCSR, &upd_reg, READING, WORD);  // Read KB register
-		upd_reg |= DBA_BIT;  // Set DBA
 
-		bus(KBCSR, & upd_reg, WRITING, BYTE);  // Write to KBCSR
-		bus(KBDR, (unsigned short *) &ch, WRITING, BYTE);  // Write to KBDR
-        //MEMORY_BYTE(KBDR) = (unsigned char) ch;
-        //MEMORY_BYTE(KBCSR) |= DBA_BIT;  // Set DBA
+        // Read the current value of the Keyboard Control and Status Register (KBCSR)
+        bus(KBCSR, &upd_reg, READING, WORD);
 
-        // If IE is set, trigger interrupt
+		if (upd_reg & DBA_BIT) {
+            // The older data will be overwroitten 
+			upd_reg |= OF_BIT;  // Set overflow if DBA was already set
+		}
+
+        // Set the DBA (Data Buffer Available) bit — means a new character is ready
+        upd_reg |= DBA_BIT;
+
+        // Write the updated KBCSR value back to memory (lower byte only)
+        bus(KBCSR, &upd_reg, WRITING, BYTE);
+
+        // Write the character into the Keyboard Data Register (KBDR)
+        // We cast the char pointer to short to match the bus() signature
+        bus(KBDR, (unsigned short*)&ch, WRITING, BYTE);
+
+        // Check if the IE (Interrupt Enable) bit is set in the CSR
+        // If yes, then trigger a keyboard interrupt
         if (upd_reg & IE_BIT) {
-            trigger_interrupt(KB_INTRP);  // You’ll define this function
+            //trigger_interrupt(KB_INTRP);  // Call the function to handle the keyboard interrupt
         }
     }
 }
 
+void check_dev_states(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B) {
+    if (mar == SCRDR && R_OR_W == WRITING) {
+        unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
+        write_to_screen(data);  // Pass character to output buffer
+#ifdef DEBUGCHK
+        printf("Screen Writing to SCRDR: '%c' (0x%02X)\n", data, data);
+#endif
+    }
+    if (R_OR_W == READING && mar == CLKCSR) {
+        // Clear DBA upon read of Timer CSR
+        MEMORY_BYTE(CLKCSR) &= ~DBA_BIT;
 
-// Workning Key board
-//void check_keyboard() {
-//    if (_kbhit()) {
-//        unsigned char ch = _getch();
-//        MEMORY_BYTE(KBDR) = ch;
-//        MEMORY_WORD(KBCSR) |= DBA_BIT; // Set DBA
-//        kb_ready_time = clock();
-//        kb_ready = true;
-//    }
-//}
-//
-//void clear_keyboard_dba_on_read() {
-//    if (kb_ready && clock() - kb_ready_time > 5) { // Tiny debounce
-//        MEMORY_WORD(KBCSR) &= ~DBA_BIT;
-//        kb_ready = false;
-//    }
-//}
-//
-//void check_timer() {
-//
-//    unsigned char csr = MEMORY_BYTE(CLKCSR);   // Timer CSR
-//    unsigned char dr = MEMORY_BYTE(CLKDR);     // Timer DR (interval rate)
-//
-//    // Step 1: Check if timer is enabled and is input
-//    if ((csr & ENA_BIT) /*&& (csr & IO_BIT)*/) {
-//        if (dr == 0) dr = 1; // default to 1 if unset
-//
-//        clock_t now = clock();
-//        unsigned int interval_ms = 1000 / dr;  // Convert DR value to ms
-//        clock_t ticks = (interval_ms * CLOCKS_PER_SEC) / 1000;
-//
-//        if (!timer_started) {
-//            timer_next_tick = now + ticks;
-//            timer_started = true;
-//        }
-//        else if (now >= timer_next_tick) {
-//            // Timer expired — set DBA, and maybe OF
-//            if (csr & DBA_BIT) {
-//                csr |= OF_BIT;  // Set overflow if previous DBA not read
-//            }
-//            csr |= DBA_BIT;      // Set DBA
-//            timer_next_tick = now + ticks;  // Reset countdown
-//        }
-//
-//        MEMORY_BYTE(CLKCSR) = csr;  // Save back updated CSR
-//    }
-//    else {
-//        timer_started = false;  // Not running
-//    }
-//}
+#ifdef DEBUGCHK
+        printf("Timer CSR read — DBA bit cleared.\n");
+#endif
+    }
+    if (R_OR_W == READING && mar == KBDR) {
+        // Clear DBA upon read of CSR
+        MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
+
+#ifdef DEBUGCHK
+        printf("Keyboard CSR read — DBA bit cleared.\n");
+#endif
+    }
+}
+
+
+
+
+
+
+void check_and_trigger_top_interrupt() {
+    int top_vector = -1;
+    int top_priority = -1;
+
+    for (int vector = 0; vector < 16; vector++) {
+        unsigned short psw_addr = IVT_BASE + vector * 4;
+        unsigned short pc_addr = psw_addr + 2;
+
+        // Read device priority
+        unsigned short psw_val;
+        bus(psw_addr, &psw_val, READING, WORD);
+        PSW dev_psw = { 0 };
+		dev_psw.raw = psw_val;
+        unsigned char dev_priority = dev_psw.bits.currentPriority;
+
+        // Device status lives in memory-mapped CSR
+        // Convert vector to device CSR addr (0,1,2 -> 0x0, 0x2, 0x4...)
+        unsigned short csr_addr = DEVICE_BASE + vector * 2;
+        unsigned short csr_val = 0;
+		csr_val = MEMORY_BYTE(csr_addr);  // Read CSR value from memory
+        //bus(csr_addr, &csr_val, READING, BYTE);
+
+        if ((csr_val & DBA_BIT) && (csr_val & IE_BIT) && dev_priority > CUR_PRI) {
+            if (dev_priority > top_priority) {
+                top_priority = dev_priority;
+                top_vector = vector;
+            }
+        }
+    }
+
+    if (top_vector != -1) {
+        if (top_vector == KB_INTRP) {
+            //printf("\n\n Key Board \n\n"); 
+        }
+        trigger_interrupt(top_vector);
+    }
+}
+
+
+void Pending_check() {
+    int top_vector = -1;
+    int top_priority = -1;
+
+    for (int vector = 0; vector < 16; vector++) {
+        unsigned short psw_addr = IVT_BASE + vector * 4;
+        unsigned short pc_addr = psw_addr + 2;
+
+        // Read device priority
+        unsigned short psw_val;
+        bus(psw_addr, &psw_val, READING, WORD);
+        PSW dev_psw = { 0 };
+        dev_psw.raw = psw_val;
+        unsigned char dev_priority = dev_psw.bits.currentPriority;
+
+        // Device status lives in memory-mapped CSR
+        // Convert vector to device CSR addr (0,1,2 -> 0x0, 0x2, 0x4...)
+        unsigned short csr_addr = DEVICE_BASE + vector * 2;
+        unsigned short csr_val = 0;
+        bus(csr_addr, &csr_val, READING, BYTE);
+
+        if ((csr_val & DBA_BIT) && (csr_val & IE_BIT) && dev_priority > PREV_PRI) {
+            if (dev_priority > top_priority) {
+                top_priority = dev_priority;
+                top_vector = vector;
+            }
+        }
+    }
+
+    if (top_vector != -1) {
+        if (top_vector == KB_INTRP) {
+            //printf("\n\n Key Board \n\n"); 
+        }
+        trigger_interrupt(top_vector);
+    }
+}

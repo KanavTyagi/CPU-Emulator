@@ -84,6 +84,9 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 		}
 	}
 
+
+	//check_dev_states(mar, mbr, R_OR_W, W_O_B); // Check the device states and trigger interrupts if needed
+
     if (mar == SCRDR && R_OR_W == WRITING ) {
         unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
         write_to_screen(data);  // Pass character to output buffer
@@ -100,7 +103,7 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 #endif
     }
     if (R_OR_W == READING && mar == KBDR) {
-        // Clear DBA upon read of Timer CSR
+        // Clear DBA upon read of CSR
         MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
 
 #ifdef DEBUG

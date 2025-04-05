@@ -6,8 +6,9 @@
 #include "Loader.h"
 #define GET_BITS_6_4(x) ( ((x) >> 4) & 0x07  ) // getting the deciding bits for the first few  Arthamatic instructions
 #define DEVICE_BASE 0x0000
-
-
+#define DEFAULT_INTERVAL 1
+#define MS_IN_SEC 1000
+#define SCREEN_DELAY 100
 // Device Control and Status Register Bit Fields
 typedef struct{
     unsigned IE : 1;  // Interrupt Enable
@@ -92,10 +93,10 @@ extern void check_timer();
 extern void check_screen();
 extern void write_to_screen(unsigned char ch);
 extern void check_keyboard();
-extern void clear_keyboard_dba_on_read();
-
-
-
+// extern void clear_keyboard_dba_on_read();
+extern void check_and_trigger_top_interrupt();
+extern void Pending_check();
+extern void check_dev_states(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B);
  
 
 

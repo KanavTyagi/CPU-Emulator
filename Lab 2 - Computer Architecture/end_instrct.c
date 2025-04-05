@@ -263,6 +263,8 @@ bool check_condi(void) {
 	}
 }
 
+
+
 void Set_Priority(void) {
 
 	unsigned char new_priority = Instruction_Register & 0x0007; // extract bits 0-2
