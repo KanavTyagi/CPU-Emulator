@@ -27,7 +27,7 @@
 #include "Branch_Inst.h"
 #include "ALU.h"
 #include "end_instruction.h"
-#include "exception.h"
+#include "device.h"
 #include "inturupt.h"
 // #define DEBUGCOMP
 // #define DEBUG

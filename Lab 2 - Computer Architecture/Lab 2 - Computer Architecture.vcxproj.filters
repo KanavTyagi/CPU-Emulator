@@ -39,7 +39,7 @@
     <ClInclude Include="end_instruction.h">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="exception.h">
+    <ClInclude Include="device.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="inturupt.h">

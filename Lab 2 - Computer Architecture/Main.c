@@ -23,7 +23,7 @@
 #include "Suplement.h"
 #include "end_instruction.h"
 #include "Cache.h"
-#include "exception.h"
+#include "device.h"
 #include "inturupt.h"
 
 union Memory memory = { Initilizer }; // Initialize the memory to 0 as there cant be an instruction 0x0000 (can be but doesnt make sense to have a bracnh with offset 0)

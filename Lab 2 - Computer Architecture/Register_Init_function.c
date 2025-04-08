@@ -225,7 +225,7 @@ void Load_instruction(void) {
 		mar = Source_Register(SSS, REGISTER) + offset;
 
 		//cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
-		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT), TRUE);
 
 		Destination_Register(DDD) = mbr;
 		
@@ -236,7 +236,7 @@ void Load_instruction(void) {
 		mar = Source_Register(SSS, REGISTER) + offset;
 
 		//cache_bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
-		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT));
+		bus(mar, &mbr, READING, GET_BIT(Instruction_Register, W_B_BIT), TRUE);
 		Destination_Register_Low_Byte(DDD) = mbr;
 
 	}
@@ -384,12 +384,12 @@ void Store_instruction(void) {
 		unsigned short data = Source_Register(SRC, REGISTER);
 
 		//cache_bus(mar, &data, WRITING, WORD);
-		bus(mar, &data, WRITING, WORD);
+		bus(mar, &data, WRITING, WORD, TRUE);
 	}
 	else if (GET_BIT(Instruction_Register, W_B_BIT) == BYTE) {
 		unsigned short data = Source_Register(SRC, REGISTER) & 0x00FF;
 		//cache_bus(mar, &data, WRITING, BYTE);
-		bus(mar, &data, WRITING, BYTE);
+		bus(mar, &data, WRITING, BYTE, TRUE);
 	}
 
 	// If using post-indexing (i.e. not pre-indexed and not relative addressing),

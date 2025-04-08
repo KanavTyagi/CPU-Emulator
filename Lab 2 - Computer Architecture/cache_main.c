@@ -181,7 +181,7 @@ void handle_cache_hit(cache_line* line, unsigned short mar, unsigned short* mbr,
 		}
 		// if the write policy is write through then write to the memory
 		else { // WRITE_THROUGH
-			bus(mar, mbr, WRITING, bw);
+			bus(mar, mbr, WRITING, bw, );
 			line->dirty = FALSE; // Not used in WT
 		}
 	}

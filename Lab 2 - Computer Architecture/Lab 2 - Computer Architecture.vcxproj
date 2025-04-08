@@ -132,7 +132,7 @@
     <ClInclude Include="Cache.h" />
     <ClInclude Include="Decode.h" />
     <ClInclude Include="end_instruction.h" />
-    <ClInclude Include="exception.h" />
+    <ClInclude Include="device.h" />
     <ClInclude Include="inturupt.h" />
     <ClInclude Include="Loader.h" />
     <ClInclude Include="Load_instruction.h" />

@@ -22,7 +22,7 @@
 #include "Suplement.h"
 #include "end_instruction.h"
 #include "Cache.h"
-#include "exception.h"
+#include "device.h"
 #include "inturupt.h"
 
 
@@ -33,7 +33,7 @@
 //unsigned char True_Count = Initilizer; // set the initial value to 0
 //unsigned char False_Count = Initilizer; // set the initial value to 0
 
-CEX_State cex_state = { .raw = 0 }; // Global state register
+CEX_State cex_state = { Initilizer }; // Global state register
 
 
 // gets the needed bits from the instructio register
@@ -45,7 +45,7 @@ void Set_PSW(void) {
 	printf("\n before changing");
 	print_PSW();
 	printf("\n Raw : %04X\n", psw.raw);
-	printf("\n maskeing values : %04X\n", (Instruction_Register & 0x001F));
+	printf("\n maskeing values : %04X\n", (Instruction_Register & SETPR_MASK));
 #endif
 	// get the bits that need to be modified from the instruction register
 	// then or with PSW to set the needed bits
@@ -64,7 +64,7 @@ void Set_PSW(void) {
 	printf("\n before changing");
 	print_PSW();
 	printf("\n Raw : %4X\n", psw.raw);
-	printf("\n Raw : %04X\n", (Instruction_Register & 0x001F));
+
 #endif
 
 }
@@ -145,20 +145,20 @@ void cex(void) {
 bool check_cex_cond(unsigned char Code) {
 
 	switch (Code) {
-	case CEX_EQ: return (ZERO == 1); 
-	case CEX_NE: return (ZERO == 0);
-	case CEX_CS: return (CARRY == 1);
-	case CEX_CC: return (CARRY == 0);
-	case CEX_MI: return (NEGATIVE == 1);
-	case CEX_PL: return (NEGATIVE == 0);
-	case CEX_VS: return (OverFlow == 1);
-	case CEX_VC: return (OverFlow == 0);
-	case CEX_HI: return ((CARRY == 1) && (ZERO == 0));
-	case CEX_LS: return ((CARRY == 0) && (ZERO == 1));
+	case CEX_EQ: return (ZERO == TRUE); 
+	case CEX_NE: return (ZERO == FALSE);
+	case CEX_CS: return (CARRY == TRUE);
+	case CEX_CC: return (CARRY == FALSE);
+	case CEX_MI: return (NEGATIVE == TRUE);
+	case CEX_PL: return (NEGATIVE == FALSE);
+	case CEX_VS: return (OverFlow == TRUE);
+	case CEX_VC: return (OverFlow == FALSE);
+	case CEX_HI: return ((CARRY == TRUE) && (ZERO == FALSE));
+	case CEX_LS: return ((CARRY == FALSE) && (ZERO == TRUE));
 	case CEX_GE: return (NEGATIVE == OverFlow);
 	case CEX_LT: return (NEGATIVE != OverFlow);
-	case CEX_GT: return ((ZERO == 0) && (NEGATIVE == OverFlow));
-	case CEX_LE: return ((ZERO == 1) || (NEGATIVE != OverFlow));
+	case CEX_GT: return ((ZERO == FALSE) && (NEGATIVE == OverFlow));
+	case CEX_LE: return ((ZERO == TRUE) || (NEGATIVE != OverFlow));
 	case CEX_TR: return TRUE;
 	case CEX_FL: return FALSE;
 	default:     return FALSE; // just in case of invalid code
@@ -267,7 +267,7 @@ bool check_condi(void) {
 
 void Set_Priority(void) {
 
-	unsigned char new_priority = Instruction_Register & 0x0007; // extract bits 0-2
+	unsigned char new_priority = Instruction_Register & SETPR_MASK; // extract bits 0-2
 
 #ifdef DEBUG
 	printf("SETPRI instruction detected. New Priority: %d\n", new_priority);
@@ -298,26 +298,27 @@ void Set_Priority(void) {
 
 void Super_Call(void) {
 
-	unsigned char vector = Instruction_Register & 0x000F;
+	unsigned char vector = Instruction_Register & SVC_MASK;
 
 #ifdef DEBUG
 	printf("SVC instruction detected. Vector: %d\n", vector);
 #endif
-
-	unsigned short vector_psw_addr = 0xFFC0 + (vector * 4);
-	unsigned short vector_pc_addr = 0xFFC2 + (vector * 4);
+	
+	unsigned short vector_psw_addr = IVT_BASE + (vector * VECTOR_SIZE);
+	unsigned short vector_pc_addr = vector_psw_addr + VECTR_PC_ADDRESS_OFFSET;
 
 	// Read PSW and PC for the ISR
-	unsigned short new_psw, new_pc;
-	bus(vector_psw_addr, &new_psw, READING, WORD);
-	bus(vector_pc_addr, &new_pc, READING, WORD);
+	unsigned short new_pc;
+	PSW new_psw = { Initilizer };
+	bus(vector_psw_addr, &new_psw.raw, READING, WORD, TRUE);
+	bus(vector_pc_addr, &new_pc, READING, WORD, TRUE);
 
 #ifdef DEBUG
 	printf("ISR PSW: %04X, ISR PC: %04X\n", new_psw, new_pc);
 #endif
 
-	unsigned char new_priority = (new_psw >> 5) & 0x7;
-	if (new_priority <= CUR_PRI) {
+	//unsigned char new_priority = (new_psw >> 5) & 0x7;
+	if (new_psw.bits.currentPriority <= CUR_PRI) {
 		// Can't trap to same or lower priority
 #ifdef DEBUG
 		printf("Priority fault: attempted to trap to lower/equal priority.\n");

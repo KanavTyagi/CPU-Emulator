@@ -74,7 +74,7 @@ typedef enum {
 
 
 // This function is going to be used to read and write instruction to the memory
-extern void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B);
+extern void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B, bool chk_dev);
 extern void fetch_instruction(void); // This function is going to be used to fetch the instruction from the memory
 extern void decode_instruction(void); // This function is going to be used to decode the instruction
 extern void read_next_instruction(void); // This function is going to be used to read the next instruction from the memory

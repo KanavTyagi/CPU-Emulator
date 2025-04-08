@@ -23,7 +23,7 @@
 #include "Suplement.h"
 #include "end_instruction.h"
 #include "Cache.h"
-#include "exception.h"
+#include "device.h"
 #include "inturupt.h"
 //#define DEBUGSCR
 
@@ -39,7 +39,7 @@
 // mar gets the current PC or the address that needs to be read or written to 
 // mbr gets the data from the memory location at mar 
 // can access it in word or byte
-void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B) {
+void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_Byte W_O_B, bool chk_dev) {
 
 
     // bus would access the memory and then will be 3 Cpu clock Cylcles
@@ -86,30 +86,32 @@ void bus(unsigned short mar, unsigned short* mbr, Read_Or_Write R_OR_W, Word_Or_
 
 
 	//check_dev_states(mar, mbr, R_OR_W, W_O_B); // Check the device states and trigger interrupts if needed
-
-    if (mar == SCRDR && R_OR_W == WRITING ) {
-        unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
-        write_to_screen(data);  // Pass character to output buffer
+    if (chk_dev) {
+        if (mar == SCRDR && R_OR_W == WRITING) {
+            unsigned char data = (unsigned char)(*mbr & 0x00FF);  // Extract lower byte
+            write_to_screen(data);  // Pass character to output buffer
 #ifdef DEBUGSCR
-        printf("Screen Writing to SCRDR: '%c' (0x%02X)\n", data, data);
+            printf("Screen Writing to SCRDR: '%c' (0x%02X)\n", data, data);
 #endif
-    }
-    if (R_OR_W == READING && mar == CLKCSR) {
-        // Clear DBA upon read of Timer CSR
-        MEMORY_BYTE(CLKCSR) &= ~DBA_BIT;
+        }
+        if (R_OR_W == READING && mar == CLKCSR) {
+            // Clear DBA upon read of Timer CSR
+            MEMORY_BYTE(CLKCSR) &= ~DBA_BIT;
 
 #ifdef DEBUG
-        printf("Timer CSR read — DBA bit cleared.\n");
+            printf("Timer CSR read — DBA bit cleared.\n");
 #endif
-    }
-    if (R_OR_W == READING && mar == KBDR) {
-        // Clear DBA upon read of CSR
-        MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
+        }
+        if (R_OR_W == READING && mar == KBDR) {
+            // Clear DBA upon read of CSR
+            MEMORY_BYTE(KBCSR) &= ~DBA_BIT;
 
 #ifdef DEBUG
-        printf("Keyboard CSR read — DBA bit cleared.\n");
+            printf("Keyboard CSR read — DBA bit cleared.\n");
 #endif
+        }
     }
+   
 	
 }
 
@@ -126,7 +128,7 @@ void fetch_instruction(void) {
     // To Read instruction from memory we would use the bus 
 	mar = PC; // Set the memory address register to the program counter
     //cache_bus(mar, &mbr, READING, WORD);
-	bus(mar, &mbr, READING, WORD); // Read a word from memory as the instructions are 2 bytes long 
+	bus(mar, &mbr, READING, WORD, TRUE); // Read a word from memory as the instructions are 2 bytes long 
     Instruction_Register = mbr; // Get the instruction that is stored in the memory buffer register
     if (PC < Max_PC) { // If the program counter is at the end of the memory then the program has ended
         PC += Prog_Step;  // Increment program counter by 2 here as this is where we would have read an instruction from the memory 
